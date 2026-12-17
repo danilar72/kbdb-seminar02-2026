@@ -1,0 +1,1271 @@
+Timing is on.
+SET
+Time: 0.683 ms
+CREATE EXTENSION
+Time: 39.822 ms
+psql:/tmp/kbdb_sem05/seminar05.sql:7: NOTICE:  index "bt_sensor_ts" does not exist, skipping
+psql:/tmp/kbdb_sem05/seminar05.sql:7: NOTICE:  index "be_stop" does not exist, skipping
+psql:/tmp/kbdb_sem05/seminar05.sql:7: NOTICE:  index "be_message_trgm" does not exist, skipping
+psql:/tmp/kbdb_sem05/seminar05.sql:7: NOTICE:  index "be_attrs_gin" does not exist, skipping
+psql:/tmp/kbdb_sem05/seminar05.sql:7: NOTICE:  index "be_unacked" does not exist, skipping
+psql:/tmp/kbdb_sem05/seminar05.sql:7: NOTICE:  index "be_lower_prefix" does not exist, skipping
+psql:/tmp/kbdb_sem05/seminar05.sql:7: NOTICE:  index "bt_ts_btree" does not exist, skipping
+psql:/tmp/kbdb_sem05/seminar05.sql:7: NOTICE:  index "bt_ts_brin" does not exist, skipping
+DROP INDEX
+Time: 1.605 ms
+@BEGIN A1_before
+                                                              QUERY PLAN                                                               
+---------------------------------------------------------------------------------------------------------------------------------------
+ Gather Merge  (cost=43507.41..43591.88 rows=724 width=14) (actual time=88.153..90.372 rows=1440 loops=1)
+   Workers Planned: 2
+   Workers Launched: 2
+   Buffers: shared hit=3368 read=16558 dirtied=16910 written=16462
+   ->  Sort  (cost=42507.38..42508.29 rows=362 width=14) (actual time=84.757..84.777 rows=480 loops=3)
+         Sort Key: ts
+         Sort Method: quicksort  Memory: 42kB
+         Buffers: shared hit=3368 read=16558 dirtied=16910 written=16462
+         Worker 0:  Sort Method: quicksort  Memory: 39kB
+         Worker 1:  Sort Method: quicksort  Memory: 38kB
+         ->  Parallel Seq Scan on big_telemetry  (cost=0.00..42492.00 rows=362 width=14) (actual time=69.340..84.485 rows=480 loops=3)
+               Filter: ((sensor_id = 11) AND ((ts)::date = '2026-09-03'::date))
+               Rows Removed by Filter: 1036320
+               Buffers: shared hit=3254 read=16558 dirtied=16910 written=16462
+ Planning:
+   Buffers: shared hit=47 read=1
+ Planning Time: 0.761 ms
+ Execution Time: 90.661 ms
+(18 rows)
+
+Time: 95.832 ms
+                                                              QUERY PLAN                                                               
+---------------------------------------------------------------------------------------------------------------------------------------
+ Gather Merge  (cost=43507.41..43591.88 rows=724 width=14) (actual time=48.219..50.372 rows=1440 loops=1)
+   Workers Planned: 2
+   Workers Launched: 2
+   Buffers: shared hit=3464 read=16462
+   ->  Sort  (cost=42507.38..42508.29 rows=362 width=14) (actual time=45.531..45.551 rows=480 loops=3)
+         Sort Key: ts
+         Sort Method: quicksort  Memory: 39kB
+         Buffers: shared hit=3464 read=16462
+         Worker 0:  Sort Method: quicksort  Memory: 42kB
+         Worker 1:  Sort Method: quicksort  Memory: 38kB
+         ->  Parallel Seq Scan on big_telemetry  (cost=0.00..42492.00 rows=362 width=14) (actual time=35.872..45.273 rows=480 loops=3)
+               Filter: ((sensor_id = 11) AND ((ts)::date = '2026-09-03'::date))
+               Rows Removed by Filter: 1036320
+               Buffers: shared hit=3350 read=16462
+ Planning Time: 0.056 ms
+ Execution Time: 50.457 ms
+(16 rows)
+
+Time: 50.908 ms
+                                                              QUERY PLAN                                                               
+---------------------------------------------------------------------------------------------------------------------------------------
+ Gather Merge  (cost=43507.41..43591.88 rows=724 width=14) (actual time=49.559..51.749 rows=1440 loops=1)
+   Workers Planned: 2
+   Workers Launched: 2
+   Buffers: shared hit=3560 read=16366
+   ->  Sort  (cost=42507.38..42508.29 rows=362 width=14) (actual time=46.758..46.777 rows=480 loops=3)
+         Sort Key: ts
+         Sort Method: quicksort  Memory: 42kB
+         Buffers: shared hit=3560 read=16366
+         Worker 0:  Sort Method: quicksort  Memory: 39kB
+         Worker 1:  Sort Method: quicksort  Memory: 38kB
+         ->  Parallel Seq Scan on big_telemetry  (cost=0.00..42492.00 rows=362 width=14) (actual time=37.117..46.510 rows=480 loops=3)
+               Filter: ((sensor_id = 11) AND ((ts)::date = '2026-09-03'::date))
+               Rows Removed by Filter: 1036320
+               Buffers: shared hit=3446 read=16366
+ Planning Time: 0.054 ms
+ Execution Time: 51.838 ms
+(16 rows)
+
+Time: 52.225 ms
+@END
+@BEGIN A1_create
+CREATE INDEX
+Time: 1949.821 ms (00:01.950)
+@END
+@BEGIN A1_index_only
+                                                                    QUERY PLAN                                                                    
+--------------------------------------------------------------------------------------------------------------------------------------------------
+ Gather Merge  (cost=26072.84..26157.31 rows=724 width=14) (actual time=98.309..102.368 rows=1440 loops=1)
+   Workers Planned: 2
+   Workers Launched: 2
+   Buffers: shared hit=16 read=20477 written=10894
+   ->  Sort  (cost=25072.81..25073.72 rows=362 width=14) (actual time=92.391..92.411 rows=480 loops=3)
+         Sort Key: ts
+         Sort Method: quicksort  Memory: 40kB
+         Buffers: shared hit=16 read=20477 written=10894
+         Worker 0:  Sort Method: quicksort  Memory: 39kB
+         Worker 1:  Sort Method: quicksort  Memory: 39kB
+         ->  Parallel Bitmap Heap Scan on big_telemetry  (cost=3979.13..25057.43 rows=362 width=14) (actual time=84.904..92.288 rows=480 loops=3)
+               Recheck Cond: (sensor_id = 11)
+               Filter: ((ts)::date = '2026-09-03'::date)
+               Rows Removed by Filter: 57120
+               Heap Blocks: exact=6903
+               Buffers: shared read=20477 written=10894
+               ->  Bitmap Index Scan on bt_sensor_ts  (cost=0.00..3978.91 rows=173664 width=0) (actual time=21.493..21.493 rows=172800 loops=1)
+                     Index Cond: (sensor_id = 11)
+                     Buffers: shared read=665
+ Planning:
+   Buffers: shared hit=24 read=1
+ Planning Time: 0.556 ms
+ Execution Time: 103.120 ms
+(23 rows)
+
+Time: 104.418 ms
+                                                                    QUERY PLAN                                                                    
+--------------------------------------------------------------------------------------------------------------------------------------------------
+ Gather Merge  (cost=26072.84..26157.31 rows=724 width=14) (actual time=56.634..59.816 rows=1440 loops=1)
+   Workers Planned: 2
+   Workers Launched: 2
+   Buffers: shared hit=16 read=20477 written=2994
+   ->  Sort  (cost=25072.81..25073.72 rows=362 width=14) (actual time=53.413..53.433 rows=480 loops=3)
+         Sort Key: ts
+         Sort Method: quicksort  Memory: 39kB
+         Buffers: shared hit=16 read=20477 written=2994
+         Worker 0:  Sort Method: quicksort  Memory: 39kB
+         Worker 1:  Sort Method: quicksort  Memory: 41kB
+         ->  Parallel Bitmap Heap Scan on big_telemetry  (cost=3979.13..25057.43 rows=362 width=14) (actual time=44.382..53.282 rows=480 loops=3)
+               Recheck Cond: (sensor_id = 11)
+               Filter: ((ts)::date = '2026-09-03'::date)
+               Rows Removed by Filter: 57120
+               Heap Blocks: exact=7779
+               Buffers: shared read=20477 written=2994
+               ->  Bitmap Index Scan on bt_sensor_ts  (cost=0.00..3978.91 rows=173664 width=0) (actual time=9.035..9.035 rows=172800 loops=1)
+                     Index Cond: (sensor_id = 11)
+                     Buffers: shared read=665 written=119
+ Planning Time: 0.070 ms
+ Execution Time: 59.932 ms
+(21 rows)
+
+Time: 60.321 ms
+                                                                    QUERY PLAN                                                                    
+--------------------------------------------------------------------------------------------------------------------------------------------------
+ Gather Merge  (cost=26072.84..26157.31 rows=724 width=14) (actual time=47.088..49.962 rows=1440 loops=1)
+   Workers Planned: 2
+   Workers Launched: 2
+   Buffers: shared hit=16 read=20477 written=2
+   ->  Sort  (cost=25072.81..25073.72 rows=362 width=14) (actual time=43.512..43.532 rows=480 loops=3)
+         Sort Key: ts
+         Sort Method: quicksort  Memory: 44kB
+         Buffers: shared hit=16 read=20477 written=2
+         Worker 0:  Sort Method: quicksort  Memory: 36kB
+         Worker 1:  Sort Method: quicksort  Memory: 38kB
+         ->  Parallel Bitmap Heap Scan on big_telemetry  (cost=3979.13..25057.43 rows=362 width=14) (actual time=35.754..43.401 rows=480 loops=3)
+               Recheck Cond: (sensor_id = 11)
+               Filter: ((ts)::date = '2026-09-03'::date)
+               Rows Removed by Filter: 57120
+               Heap Blocks: exact=8562
+               Buffers: shared read=20477 written=2
+               ->  Bitmap Index Scan on bt_sensor_ts  (cost=0.00..3978.91 rows=173664 width=0) (actual time=8.238..8.239 rows=172800 loops=1)
+                     Index Cond: (sensor_id = 11)
+                     Buffers: shared read=665
+ Planning Time: 0.075 ms
+ Execution Time: 50.118 ms
+(21 rows)
+
+Time: 50.550 ms
+@END
+@BEGIN A1_after
+                                                                                QUERY PLAN                                                                                 
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=4688.81..4692.49 rows=1473 width=14) (actual time=0.656..0.712 rows=1440 loops=1)
+   Sort Key: ts
+   Sort Method: quicksort  Memory: 94kB
+   Buffers: shared hit=166 read=8
+   ->  Bitmap Heap Scan on big_telemetry  (cost=43.21..4611.30 rows=1473 width=14) (actual time=0.100..0.486 rows=1440 loops=1)
+         Recheck Cond: ((sensor_id = 11) AND (ts >= '2026-09-03 00:00:00+03'::timestamp with time zone) AND (ts < '2026-09-04 00:00:00+03'::timestamp with time zone))
+         Heap Blocks: exact=166
+         Buffers: shared hit=166 read=8
+         ->  Bitmap Index Scan on bt_sensor_ts  (cost=0.00..42.84 rows=1473 width=0) (actual time=0.079..0.079 rows=1440 loops=1)
+               Index Cond: ((sensor_id = 11) AND (ts >= '2026-09-03 00:00:00+03'::timestamp with time zone) AND (ts < '2026-09-04 00:00:00+03'::timestamp with time zone))
+               Buffers: shared read=8
+ Planning:
+   Buffers: shared hit=3
+ Planning Time: 0.183 ms
+ Execution Time: 0.826 ms
+(15 rows)
+
+Time: 1.750 ms
+                                                                                QUERY PLAN                                                                                 
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=4688.81..4692.49 rows=1473 width=14) (actual time=0.649..0.703 rows=1440 loops=1)
+   Sort Key: ts
+   Sort Method: quicksort  Memory: 94kB
+   Buffers: shared hit=174
+   ->  Bitmap Heap Scan on big_telemetry  (cost=43.21..4611.30 rows=1473 width=14) (actual time=0.142..0.437 rows=1440 loops=1)
+         Recheck Cond: ((sensor_id = 11) AND (ts >= '2026-09-03 00:00:00+03'::timestamp with time zone) AND (ts < '2026-09-04 00:00:00+03'::timestamp with time zone))
+         Heap Blocks: exact=166
+         Buffers: shared hit=174
+         ->  Bitmap Index Scan on bt_sensor_ts  (cost=0.00..42.84 rows=1473 width=0) (actual time=0.115..0.115 rows=1440 loops=1)
+               Index Cond: ((sensor_id = 11) AND (ts >= '2026-09-03 00:00:00+03'::timestamp with time zone) AND (ts < '2026-09-04 00:00:00+03'::timestamp with time zone))
+               Buffers: shared hit=8
+ Planning Time: 0.206 ms
+ Execution Time: 0.849 ms
+(13 rows)
+
+Time: 1.386 ms
+                                                                                QUERY PLAN                                                                                 
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=4688.81..4692.49 rows=1473 width=14) (actual time=0.493..0.550 rows=1440 loops=1)
+   Sort Key: ts
+   Sort Method: quicksort  Memory: 94kB
+   Buffers: shared hit=174
+   ->  Bitmap Heap Scan on big_telemetry  (cost=43.21..4611.30 rows=1473 width=14) (actual time=0.084..0.329 rows=1440 loops=1)
+         Recheck Cond: ((sensor_id = 11) AND (ts >= '2026-09-03 00:00:00+03'::timestamp with time zone) AND (ts < '2026-09-04 00:00:00+03'::timestamp with time zone))
+         Heap Blocks: exact=166
+         Buffers: shared hit=174
+         ->  Bitmap Index Scan on bt_sensor_ts  (cost=0.00..42.84 rows=1473 width=0) (actual time=0.064..0.064 rows=1440 loops=1)
+               Index Cond: ((sensor_id = 11) AND (ts >= '2026-09-03 00:00:00+03'::timestamp with time zone) AND (ts < '2026-09-04 00:00:00+03'::timestamp with time zone))
+               Buffers: shared hit=8
+ Planning Time: 0.060 ms
+ Execution Time: 0.657 ms
+(13 rows)
+
+Time: 1.074 ms
+@END
+@BEGIN A2_before
+                                                               QUERY PLAN                                                               
+----------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=15886.57..15888.90 rows=20 width=69) (actual time=30.488..32.421 rows=20 loops=1)
+   Buffers: shared hit=114 read=11753 dirtied=11753 written=11657
+   ->  Gather Merge  (cost=15886.57..15961.47 rows=642 width=69) (actual time=30.486..32.416 rows=20 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared hit=114 read=11753 dirtied=11753 written=11657
+         ->  Sort  (cost=14886.54..14887.34 rows=321 width=69) (actual time=27.581..27.583 rows=16 loops=3)
+               Sort Key: ts DESC
+               Sort Method: top-N heapsort  Memory: 30kB
+               Buffers: shared hit=114 read=11753 dirtied=11753 written=11657
+               Worker 0:  Sort Method: top-N heapsort  Memory: 30kB
+               Worker 1:  Sort Method: top-N heapsort  Memory: 30kB
+               ->  Parallel Seq Scan on big_event  (cost=0.00..14878.00 rows=321 width=69) (actual time=0.292..27.249 rows=248 loops=3)
+                     Filter: ((unit_id = 'P-2'::text) AND (severity = 'unplanned_stop'::text))
+                     Rows Removed by Filter: 166418
+                     Buffers: shared read=11753 dirtied=11753 written=11657
+ Planning:
+   Buffers: shared hit=42 read=14 dirtied=4
+ Planning Time: 0.778 ms
+ Execution Time: 32.478 ms
+(20 rows)
+
+Time: 34.080 ms
+                                                               QUERY PLAN                                                               
+----------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=15886.57..15888.90 rows=20 width=69) (actual time=24.930..26.810 rows=20 loops=1)
+   Buffers: shared hit=210 read=11657
+   ->  Gather Merge  (cost=15886.57..15961.47 rows=642 width=69) (actual time=24.928..26.806 rows=20 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared hit=210 read=11657
+         ->  Sort  (cost=14886.54..14887.34 rows=321 width=69) (actual time=22.107..22.108 rows=15 loops=3)
+               Sort Key: ts DESC
+               Sort Method: top-N heapsort  Memory: 30kB
+               Buffers: shared hit=210 read=11657
+               Worker 0:  Sort Method: top-N heapsort  Memory: 30kB
+               Worker 1:  Sort Method: top-N heapsort  Memory: 30kB
+               ->  Parallel Seq Scan on big_event  (cost=0.00..14878.00 rows=321 width=69) (actual time=0.207..21.808 rows=248 loops=3)
+                     Filter: ((unit_id = 'P-2'::text) AND (severity = 'unplanned_stop'::text))
+                     Rows Removed by Filter: 166418
+                     Buffers: shared hit=96 read=11657
+ Planning Time: 0.069 ms
+ Execution Time: 26.837 ms
+(18 rows)
+
+Time: 27.242 ms
+                                                               QUERY PLAN                                                               
+----------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=15886.57..15888.90 rows=20 width=69) (actual time=20.955..23.925 rows=20 loops=1)
+   Buffers: shared hit=306 read=11561
+   ->  Gather Merge  (cost=15886.57..15961.47 rows=642 width=69) (actual time=20.954..23.920 rows=20 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared hit=306 read=11561
+         ->  Sort  (cost=14886.54..14887.34 rows=321 width=69) (actual time=18.178..18.180 rows=16 loops=3)
+               Sort Key: ts DESC
+               Sort Method: top-N heapsort  Memory: 30kB
+               Buffers: shared hit=306 read=11561
+               Worker 0:  Sort Method: top-N heapsort  Memory: 30kB
+               Worker 1:  Sort Method: top-N heapsort  Memory: 30kB
+               ->  Parallel Seq Scan on big_event  (cost=0.00..14878.00 rows=321 width=69) (actual time=0.153..17.915 rows=248 loops=3)
+                     Filter: ((unit_id = 'P-2'::text) AND (severity = 'unplanned_stop'::text))
+                     Rows Removed by Filter: 166418
+                     Buffers: shared hit=192 read=11561
+ Planning Time: 0.066 ms
+ Execution Time: 23.973 ms
+(18 rows)
+
+Time: 24.398 ms
+@END
+@BEGIN A2_create
+CREATE INDEX
+Time: 38.438 ms
+@END
+@BEGIN A2_after
+                                                           QUERY PLAN                                                           
+--------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=0.28..77.70 rows=20 width=69) (actual time=0.030..0.050 rows=20 loops=1)
+   Buffers: shared hit=20 read=2
+   ->  Index Scan using be_stop on big_event  (cost=0.28..2984.69 rows=771 width=69) (actual time=0.029..0.047 rows=20 loops=1)
+         Index Cond: (unit_id = 'P-2'::text)
+         Buffers: shared hit=20 read=2
+ Planning:
+   Buffers: shared hit=25 read=1
+ Planning Time: 0.378 ms
+ Execution Time: 0.088 ms
+(9 rows)
+
+Time: 0.968 ms
+                                                           QUERY PLAN                                                           
+--------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=0.28..77.70 rows=20 width=69) (actual time=0.046..0.068 rows=20 loops=1)
+   Buffers: shared hit=22
+   ->  Index Scan using be_stop on big_event  (cost=0.28..2984.69 rows=771 width=69) (actual time=0.046..0.065 rows=20 loops=1)
+         Index Cond: (unit_id = 'P-2'::text)
+         Buffers: shared hit=22
+ Planning Time: 0.076 ms
+ Execution Time: 0.100 ms
+(7 rows)
+
+Time: 0.639 ms
+                                                           QUERY PLAN                                                           
+--------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=0.28..77.70 rows=20 width=69) (actual time=0.047..0.067 rows=20 loops=1)
+   Buffers: shared hit=22
+   ->  Index Scan using be_stop on big_event  (cost=0.28..2984.69 rows=771 width=69) (actual time=0.046..0.064 rows=20 loops=1)
+         Index Cond: (unit_id = 'P-2'::text)
+         Buffers: shared hit=22
+ Planning Time: 0.088 ms
+ Execution Time: 0.098 ms
+(7 rows)
+
+Time: 0.743 ms
+@END
+@BEGIN A3_before
+                                                              QUERY PLAN                                                               
+---------------------------------------------------------------------------------------------------------------------------------------
+ Unique  (cost=513926.94..529478.94 rows=18 width=18) (actual time=1825.749..2240.123 rows=18 loops=1)
+   Buffers: shared hit=15842 read=3970, temp read=25118 written=25167
+   ->  Sort  (cost=513926.94..521702.94 rows=3110400 width=18) (actual time=1825.747..2092.264 rows=3110400 loops=1)
+         Sort Key: sensor_id, ts DESC
+         Sort Method: external merge  Disk: 100504kB
+         Buffers: shared hit=15842 read=3970, temp read=25118 written=25167
+         ->  Seq Scan on big_telemetry  (cost=0.00..50916.00 rows=3110400 width=18) (actual time=89.098..310.916 rows=3110400 loops=1)
+               Buffers: shared hit=15842 read=3970
+ Planning:
+   Buffers: shared hit=4
+ Planning Time: 0.063 ms
+ JIT:
+   Functions: 3
+   Options: Inlining true, Optimization true, Expressions true, Deforming true
+   Timing: Generation 0.553 ms (Deform 0.234 ms), Inlining 53.756 ms, Optimization 22.051 ms, Emission 13.258 ms, Total 89.618 ms
+ Execution Time: 2274.828 ms
+(16 rows)
+
+Time: 2275.425 ms (00:02.275)
+                                                              QUERY PLAN                                                               
+---------------------------------------------------------------------------------------------------------------------------------------
+ Unique  (cost=513926.94..529478.94 rows=18 width=18) (actual time=1695.280..2103.951 rows=18 loops=1)
+   Buffers: shared hit=15808 read=4004, temp read=25118 written=25167
+   ->  Sort  (cost=513926.94..521702.94 rows=3110400 width=18) (actual time=1695.278..1957.975 rows=3110400 loops=1)
+         Sort Key: sensor_id, ts DESC
+         Sort Method: external merge  Disk: 100504kB
+         Buffers: shared hit=15808 read=4004, temp read=25118 written=25167
+         ->  Seq Scan on big_telemetry  (cost=0.00..50916.00 rows=3110400 width=18) (actual time=30.438..237.481 rows=3110400 loops=1)
+               Buffers: shared hit=15808 read=4004
+ Planning Time: 0.216 ms
+ JIT:
+   Functions: 3
+   Options: Inlining true, Optimization true, Expressions true, Deforming true
+   Timing: Generation 0.434 ms (Deform 0.135 ms), Inlining 4.268 ms, Optimization 10.103 ms, Emission 15.077 ms, Total 29.882 ms
+ Execution Time: 2111.185 ms
+(14 rows)
+
+Time: 2111.870 ms (00:02.112)
+                                                              QUERY PLAN                                                               
+---------------------------------------------------------------------------------------------------------------------------------------
+ Unique  (cost=513926.94..529478.94 rows=18 width=18) (actual time=1709.859..2185.944 rows=18 loops=1)
+   Buffers: shared hit=15840 read=3972, temp read=25118 written=25167
+   ->  Sort  (cost=513926.94..521702.94 rows=3110400 width=18) (actual time=1709.857..2015.515 rows=3110400 loops=1)
+         Sort Key: sensor_id, ts DESC
+         Sort Method: external merge  Disk: 100504kB
+         Buffers: shared hit=15840 read=3972, temp read=25118 written=25167
+         ->  Seq Scan on big_telemetry  (cost=0.00..50916.00 rows=3110400 width=18) (actual time=22.186..238.692 rows=3110400 loops=1)
+               Buffers: shared hit=15840 read=3972
+ Planning Time: 0.098 ms
+ JIT:
+   Functions: 3
+   Options: Inlining true, Optimization true, Expressions true, Deforming true
+   Timing: Generation 0.243 ms (Deform 0.079 ms), Inlining 4.018 ms, Optimization 9.394 ms, Emission 8.383 ms, Total 22.038 ms
+ Execution Time: 2193.023 ms
+(14 rows)
+
+Time: 2193.509 ms (00:02.194)
+@END
+@BEGIN A3_after
+                                                                            QUERY PLAN                                                                            
+------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=18.31..18.35 rows=18 width=18) (actual time=0.172..0.174 rows=18 loops=1)
+   Sort Key: s.id
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared hit=37 read=36
+   ->  Nested Loop  (cost=0.43..17.93 rows=18 width=18) (actual time=0.029..0.164 rows=18 loops=1)
+         Buffers: shared hit=37 read=36
+         ->  Seq Scan on sensor s  (cost=0.00..1.18 rows=18 width=4) (actual time=0.009..0.011 rows=18 loops=1)
+               Buffers: shared read=1
+         ->  Limit  (cost=0.43..0.92 rows=1 width=14) (actual time=0.008..0.008 rows=1 loops=18)
+               Buffers: shared hit=37 read=35
+               ->  Index Scan Backward using bt_sensor_ts on big_telemetry  (cost=0.43..84793.69 rows=172800 width=14) (actual time=0.008..0.008 rows=1 loops=18)
+                     Index Cond: (sensor_id = s.id)
+                     Buffers: shared hit=37 read=35
+ Planning:
+   Buffers: shared hit=48 read=6 dirtied=1
+ Planning Time: 0.511 ms
+ Execution Time: 0.219 ms
+(17 rows)
+
+Time: 1.599 ms
+                                                                            QUERY PLAN                                                                            
+------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=18.31..18.35 rows=18 width=18) (actual time=0.106..0.107 rows=18 loops=1)
+   Sort Key: s.id
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared hit=73
+   ->  Nested Loop  (cost=0.43..17.93 rows=18 width=18) (actual time=0.020..0.097 rows=18 loops=1)
+         Buffers: shared hit=73
+         ->  Seq Scan on sensor s  (cost=0.00..1.18 rows=18 width=4) (actual time=0.005..0.006 rows=18 loops=1)
+               Buffers: shared hit=1
+         ->  Limit  (cost=0.43..0.92 rows=1 width=14) (actual time=0.005..0.005 rows=1 loops=18)
+               Buffers: shared hit=72
+               ->  Index Scan Backward using bt_sensor_ts on big_telemetry  (cost=0.43..84793.69 rows=172800 width=14) (actual time=0.004..0.004 rows=1 loops=18)
+                     Index Cond: (sensor_id = s.id)
+                     Buffers: shared hit=72
+ Planning Time: 0.109 ms
+ Execution Time: 0.174 ms
+(15 rows)
+
+Time: 0.698 ms
+                                                                            QUERY PLAN                                                                            
+------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=18.31..18.35 rows=18 width=18) (actual time=0.736..0.738 rows=18 loops=1)
+   Sort Key: s.id
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared hit=73
+   ->  Nested Loop  (cost=0.43..17.93 rows=18 width=18) (actual time=0.580..0.717 rows=18 loops=1)
+         Buffers: shared hit=73
+         ->  Seq Scan on sensor s  (cost=0.00..1.18 rows=18 width=4) (actual time=0.008..0.010 rows=18 loops=1)
+               Buffers: shared hit=1
+         ->  Limit  (cost=0.43..0.92 rows=1 width=14) (actual time=0.039..0.039 rows=1 loops=18)
+               Buffers: shared hit=72
+               ->  Index Scan Backward using bt_sensor_ts on big_telemetry  (cost=0.43..84793.69 rows=172800 width=14) (actual time=0.038..0.038 rows=1 loops=18)
+                     Index Cond: (sensor_id = s.id)
+                     Buffers: shared hit=72
+ Planning Time: 1.396 ms
+ Execution Time: 0.843 ms
+(15 rows)
+
+Time: 2.761 ms
+@END
+@BEGIN A4_before
+                                                        QUERY PLAN                                                        
+--------------------------------------------------------------------------------------------------------------------------
+ Gather  (cost=1000.00..15362.17 rows=50 width=76) (actual time=4.640..54.114 rows=50 loops=1)
+   Workers Planned: 2
+   Workers Launched: 2
+   Buffers: shared hit=175 read=11578
+   ->  Parallel Seq Scan on big_event  (cost=0.00..14357.17 rows=21 width=76) (actual time=1.962..36.911 rows=17 loops=3)
+         Filter: (message ~~ '%№ 7771'::text)
+         Rows Removed by Filter: 166650
+         Buffers: shared hit=175 read=11578
+ Planning:
+   Buffers: shared hit=2 read=1 dirtied=1
+ Planning Time: 0.209 ms
+ Execution Time: 54.143 ms
+(12 rows)
+
+Time: 54.814 ms
+                                                        QUERY PLAN                                                        
+--------------------------------------------------------------------------------------------------------------------------
+ Gather  (cost=1000.00..15362.17 rows=50 width=76) (actual time=2.179..46.402 rows=50 loops=1)
+   Workers Planned: 2
+   Workers Launched: 2
+   Buffers: shared hit=212 read=11541
+   ->  Parallel Seq Scan on big_event  (cost=0.00..14357.17 rows=21 width=76) (actual time=1.321..30.514 rows=17 loops=3)
+         Filter: (message ~~ '%№ 7771'::text)
+         Rows Removed by Filter: 166650
+         Buffers: shared hit=212 read=11541
+ Planning Time: 0.074 ms
+ Execution Time: 46.433 ms
+(10 rows)
+
+Time: 46.766 ms
+                                                        QUERY PLAN                                                        
+--------------------------------------------------------------------------------------------------------------------------
+ Gather  (cost=1000.00..15362.17 rows=50 width=76) (actual time=2.048..46.153 rows=50 loops=1)
+   Workers Planned: 2
+   Workers Launched: 2
+   Buffers: shared hit=308 read=11445 written=2
+   ->  Parallel Seq Scan on big_event  (cost=0.00..14357.17 rows=21 width=76) (actual time=1.524..30.521 rows=17 loops=3)
+         Filter: (message ~~ '%№ 7771'::text)
+         Rows Removed by Filter: 166650
+         Buffers: shared hit=308 read=11445 written=2
+ Planning Time: 0.073 ms
+ Execution Time: 46.180 ms
+(10 rows)
+
+Time: 46.501 ms
+@END
+@BEGIN A4_create
+CREATE INDEX
+Time: 4307.818 ms (00:04.308)
+@END
+@BEGIN A4_after
+                                                         QUERY PLAN                                                         
+----------------------------------------------------------------------------------------------------------------------------
+ Bitmap Heap Scan on big_event  (cost=106.18..297.02 rows=50 width=76) (actual time=2.560..3.157 rows=50 loops=1)
+   Recheck Cond: (message ~~ '%№ 7771'::text)
+   Heap Blocks: exact=50
+   Buffers: shared hit=39 read=48
+   ->  Bitmap Index Scan on be_message_trgm  (cost=0.00..106.16 rows=50 width=0) (actual time=2.502..2.503 rows=50 loops=1)
+         Index Cond: (message ~~ '%№ 7771'::text)
+         Buffers: shared hit=37
+ Planning:
+   Buffers: shared hit=24 read=1 dirtied=1
+ Planning Time: 0.758 ms
+ Execution Time: 3.301 ms
+(11 rows)
+
+Time: 5.291 ms
+                                                         QUERY PLAN                                                         
+----------------------------------------------------------------------------------------------------------------------------
+ Bitmap Heap Scan on big_event  (cost=106.18..297.02 rows=50 width=76) (actual time=1.790..1.868 rows=50 loops=1)
+   Recheck Cond: (message ~~ '%№ 7771'::text)
+   Heap Blocks: exact=50
+   Buffers: shared hit=87
+   ->  Bitmap Index Scan on be_message_trgm  (cost=0.00..106.16 rows=50 width=0) (actual time=1.743..1.744 rows=50 loops=1)
+         Index Cond: (message ~~ '%№ 7771'::text)
+         Buffers: shared hit=37
+ Planning:
+   Buffers: shared hit=1
+ Planning Time: 0.266 ms
+ Execution Time: 1.965 ms
+(11 rows)
+
+Time: 2.707 ms
+                                                         QUERY PLAN                                                         
+----------------------------------------------------------------------------------------------------------------------------
+ Bitmap Heap Scan on big_event  (cost=106.18..297.02 rows=50 width=76) (actual time=1.245..1.539 rows=50 loops=1)
+   Recheck Cond: (message ~~ '%№ 7771'::text)
+   Heap Blocks: exact=50
+   Buffers: shared hit=87
+   ->  Bitmap Index Scan on be_message_trgm  (cost=0.00..106.16 rows=50 width=0) (actual time=1.218..1.219 rows=50 loops=1)
+         Index Cond: (message ~~ '%№ 7771'::text)
+         Buffers: shared hit=37
+ Planning:
+   Buffers: shared hit=1
+ Planning Time: 0.089 ms
+ Execution Time: 1.665 ms
+(11 rows)
+
+Time: 2.163 ms
+@END
+@BEGIN A5_before
+                                                                  QUERY PLAN                                                                  
+----------------------------------------------------------------------------------------------------------------------------------------------
+ Finalize GroupAggregate  (cost=15888.98..15892.83 rows=7 width=12) (actual time=82.383..88.903 rows=7 loops=1)
+   Group Key: unit_id
+   Buffers: shared hit=598 read=11269
+   ->  Gather Merge  (cost=15888.98..15892.69 rows=14 width=12) (actual time=82.368..88.891 rows=21 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared hit=598 read=11269
+         ->  Partial GroupAggregate  (cost=14888.95..14891.05 rows=7 width=12) (actual time=59.535..59.563 rows=7 loops=3)
+               Group Key: unit_id
+               Buffers: shared hit=598 read=11269
+               ->  Sort  (cost=14888.95..14889.63 rows=271 width=4) (actual time=59.484..59.495 rows=229 loops=3)
+                     Sort Key: unit_id
+                     Sort Method: quicksort  Memory: 25kB
+                     Buffers: shared hit=598 read=11269
+                     Worker 0:  Sort Method: quicksort  Memory: 25kB
+                     Worker 1:  Sort Method: quicksort  Memory: 25kB
+                     ->  Parallel Seq Scan on big_event  (cost=0.00..14878.00 rows=271 width=4) (actual time=56.481..59.167 rows=229 loops=3)
+                           Filter: ((attrs @> '{"ack": false}'::jsonb) AND (ts >= '2026-09-21 00:00:00+03'::timestamp with time zone))
+                           Rows Removed by Filter: 166437
+                           Buffers: shared hit=484 read=11269
+ Planning:
+   Buffers: shared hit=10 read=4 dirtied=1
+ Planning Time: 0.361 ms
+ Execution Time: 88.987 ms
+(24 rows)
+
+Time: 91.222 ms
+                                                                  QUERY PLAN                                                                  
+----------------------------------------------------------------------------------------------------------------------------------------------
+ Finalize GroupAggregate  (cost=15888.98..15892.83 rows=7 width=12) (actual time=53.431..59.585 rows=7 loops=1)
+   Group Key: unit_id
+   Buffers: shared hit=694 read=11173
+   ->  Gather Merge  (cost=15888.98..15892.69 rows=14 width=12) (actual time=53.416..59.572 rows=21 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared hit=694 read=11173
+         ->  Partial GroupAggregate  (cost=14888.95..14891.05 rows=7 width=12) (actual time=39.070..39.103 rows=7 loops=3)
+               Group Key: unit_id
+               Buffers: shared hit=694 read=11173
+               ->  Sort  (cost=14888.95..14889.63 rows=271 width=4) (actual time=39.057..39.070 rows=229 loops=3)
+                     Sort Key: unit_id
+                     Sort Method: quicksort  Memory: 25kB
+                     Buffers: shared hit=694 read=11173
+                     Worker 0:  Sort Method: quicksort  Memory: 25kB
+                     Worker 1:  Sort Method: quicksort  Memory: 25kB
+                     ->  Parallel Seq Scan on big_event  (cost=0.00..14878.00 rows=271 width=4) (actual time=35.870..38.742 rows=229 loops=3)
+                           Filter: ((attrs @> '{"ack": false}'::jsonb) AND (ts >= '2026-09-21 00:00:00+03'::timestamp with time zone))
+                           Rows Removed by Filter: 166437
+                           Buffers: shared hit=580 read=11173
+ Planning Time: 0.089 ms
+ Execution Time: 59.651 ms
+(22 rows)
+
+Time: 60.155 ms
+                                                                  QUERY PLAN                                                                  
+----------------------------------------------------------------------------------------------------------------------------------------------
+ Finalize GroupAggregate  (cost=15888.98..15892.83 rows=7 width=12) (actual time=84.772..93.142 rows=7 loops=1)
+   Group Key: unit_id
+   Buffers: shared hit=790 read=11077
+   ->  Gather Merge  (cost=15888.98..15892.69 rows=14 width=12) (actual time=84.755..93.116 rows=21 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared hit=790 read=11077
+         ->  Partial GroupAggregate  (cost=14888.95..14891.05 rows=7 width=12) (actual time=64.393..64.429 rows=7 loops=3)
+               Group Key: unit_id
+               Buffers: shared hit=790 read=11077
+               ->  Sort  (cost=14888.95..14889.63 rows=271 width=4) (actual time=64.377..64.391 rows=229 loops=3)
+                     Sort Key: unit_id
+                     Sort Method: quicksort  Memory: 25kB
+                     Buffers: shared hit=790 read=11077
+                     Worker 0:  Sort Method: quicksort  Memory: 25kB
+                     Worker 1:  Sort Method: quicksort  Memory: 25kB
+                     ->  Parallel Seq Scan on big_event  (cost=0.00..14878.00 rows=271 width=4) (actual time=60.310..63.973 rows=229 loops=3)
+                           Filter: ((attrs @> '{"ack": false}'::jsonb) AND (ts >= '2026-09-21 00:00:00+03'::timestamp with time zone))
+                           Rows Removed by Filter: 166437
+                           Buffers: shared hit=676 read=11077
+ Planning Time: 0.098 ms
+ Execution Time: 93.235 ms
+(22 rows)
+
+Time: 93.797 ms
+@END
+@BEGIN A5_gin_create
+CREATE INDEX
+Time: 209.709 ms
+@END
+@BEGIN A5_gin
+                                                                QUERY PLAN                                                                
+------------------------------------------------------------------------------------------------------------------------------------------
+ GroupAggregate  (cost=12128.15..12133.10 rows=7 width=12) (actual time=31.158..31.221 rows=7 loops=1)
+   Group Key: unit_id
+   Buffers: shared hit=489 read=6256
+   ->  Sort  (cost=12128.15..12129.78 rows=650 width=4) (actual time=31.139..31.166 rows=688 loops=1)
+         Sort Key: unit_id
+         Sort Method: quicksort  Memory: 25kB
+         Buffers: shared hit=489 read=6256
+         ->  Bitmap Heap Scan on big_event  (cost=137.22..12097.78 rows=650 width=4) (actual time=29.877..30.946 rows=688 loops=1)
+               Recheck Cond: (attrs @> '{"ack": false}'::jsonb)
+               Filter: (ts >= '2026-09-21 00:00:00+03'::timestamp with time zone)
+               Rows Removed by Filter: 9264
+               Heap Blocks: exact=6739
+               Buffers: shared hit=489 read=6256
+               ->  Bitmap Index Scan on be_attrs_gin  (cost=0.00..137.06 rows=10033 width=0) (actual time=2.358..2.358 rows=9952 loops=1)
+                     Index Cond: (attrs @> '{"ack": false}'::jsonb)
+                     Buffers: shared hit=6
+ Planning:
+   Buffers: shared hit=22 read=1
+ Planning Time: 0.406 ms
+ Execution Time: 31.318 ms
+(20 rows)
+
+Time: 32.348 ms
+                                                                QUERY PLAN                                                                
+------------------------------------------------------------------------------------------------------------------------------------------
+ GroupAggregate  (cost=12128.15..12133.10 rows=7 width=12) (actual time=10.464..10.538 rows=7 loops=1)
+   Group Key: unit_id
+   Buffers: shared hit=6745
+   ->  Sort  (cost=12128.15..12129.78 rows=650 width=4) (actual time=10.441..10.473 rows=688 loops=1)
+         Sort Key: unit_id
+         Sort Method: quicksort  Memory: 25kB
+         Buffers: shared hit=6745
+         ->  Bitmap Heap Scan on big_event  (cost=137.22..12097.78 rows=650 width=4) (actual time=9.686..10.252 rows=688 loops=1)
+               Recheck Cond: (attrs @> '{"ack": false}'::jsonb)
+               Filter: (ts >= '2026-09-21 00:00:00+03'::timestamp with time zone)
+               Rows Removed by Filter: 9264
+               Heap Blocks: exact=6739
+               Buffers: shared hit=6745
+               ->  Bitmap Index Scan on be_attrs_gin  (cost=0.00..137.06 rows=10033 width=0) (actual time=2.188..2.189 rows=9952 loops=1)
+                     Index Cond: (attrs @> '{"ack": false}'::jsonb)
+                     Buffers: shared hit=6
+ Planning:
+   Buffers: shared hit=1
+ Planning Time: 0.135 ms
+ Execution Time: 10.682 ms
+(20 rows)
+
+Time: 11.314 ms
+                                                                QUERY PLAN                                                                
+------------------------------------------------------------------------------------------------------------------------------------------
+ GroupAggregate  (cost=12128.15..12133.10 rows=7 width=12) (actual time=12.017..12.136 rows=7 loops=1)
+   Group Key: unit_id
+   Buffers: shared hit=6745
+   ->  Sort  (cost=12128.15..12129.78 rows=650 width=4) (actual time=11.983..12.033 rows=688 loops=1)
+         Sort Key: unit_id
+         Sort Method: quicksort  Memory: 25kB
+         Buffers: shared hit=6745
+         ->  Bitmap Heap Scan on big_event  (cost=137.22..12097.78 rows=650 width=4) (actual time=10.884..11.737 rows=688 loops=1)
+               Recheck Cond: (attrs @> '{"ack": false}'::jsonb)
+               Filter: (ts >= '2026-09-21 00:00:00+03'::timestamp with time zone)
+               Rows Removed by Filter: 9264
+               Heap Blocks: exact=6739
+               Buffers: shared hit=6745
+               ->  Bitmap Index Scan on be_attrs_gin  (cost=0.00..137.06 rows=10033 width=0) (actual time=2.072..2.073 rows=9952 loops=1)
+                     Index Cond: (attrs @> '{"ack": false}'::jsonb)
+                     Buffers: shared hit=6
+ Planning:
+   Buffers: shared hit=1
+ Planning Time: 0.096 ms
+ Execution Time: 12.316 ms
+(20 rows)
+
+Time: 12.955 ms
+@END
+@BEGIN A5_create
+CREATE INDEX
+Time: 85.773 ms
+@END
+@BEGIN A5_after
+                                                                  QUERY PLAN                                                                  
+----------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=1145.68..1145.70 rows=7 width=12) (actual time=0.576..0.577 rows=7 loops=1)
+   Sort Key: unit_id
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared hit=470 read=5
+   ->  HashAggregate  (cost=1145.51..1145.58 rows=7 width=12) (actual time=0.561..0.563 rows=7 loops=1)
+         Group Key: unit_id
+         Batches: 1  Memory Usage: 24kB
+         Buffers: shared hit=470 read=5
+         ->  Index Only Scan using be_unacked on big_event  (cost=0.29..1142.26 rows=650 width=4) (actual time=0.076..0.466 rows=688 loops=1)
+               Index Cond: (ts >= '2026-09-21 00:00:00+03'::timestamp with time zone)
+               Heap Fetches: 688
+               Buffers: shared hit=470 read=5
+ Planning:
+   Buffers: shared hit=20 read=1
+ Planning Time: 0.317 ms
+ Execution Time: 0.618 ms
+(16 rows)
+
+Time: 1.484 ms
+                                                                  QUERY PLAN                                                                  
+----------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=1145.68..1145.70 rows=7 width=12) (actual time=0.508..0.509 rows=7 loops=1)
+   Sort Key: unit_id
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared hit=475
+   ->  HashAggregate  (cost=1145.51..1145.58 rows=7 width=12) (actual time=0.489..0.490 rows=7 loops=1)
+         Group Key: unit_id
+         Batches: 1  Memory Usage: 24kB
+         Buffers: shared hit=475
+         ->  Index Only Scan using be_unacked on big_event  (cost=0.29..1142.26 rows=650 width=4) (actual time=0.017..0.395 rows=688 loops=1)
+               Index Cond: (ts >= '2026-09-21 00:00:00+03'::timestamp with time zone)
+               Heap Fetches: 688
+               Buffers: shared hit=475
+ Planning:
+   Buffers: shared hit=1
+ Planning Time: 0.102 ms
+ Execution Time: 0.558 ms
+(16 rows)
+
+Time: 0.941 ms
+                                                                  QUERY PLAN                                                                  
+----------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=1145.68..1145.70 rows=7 width=12) (actual time=0.427..0.428 rows=7 loops=1)
+   Sort Key: unit_id
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared hit=475
+   ->  HashAggregate  (cost=1145.51..1145.58 rows=7 width=12) (actual time=0.410..0.411 rows=7 loops=1)
+         Group Key: unit_id
+         Batches: 1  Memory Usage: 24kB
+         Buffers: shared hit=475
+         ->  Index Only Scan using be_unacked on big_event  (cost=0.29..1142.26 rows=650 width=4) (actual time=0.016..0.316 rows=688 loops=1)
+               Index Cond: (ts >= '2026-09-21 00:00:00+03'::timestamp with time zone)
+               Heap Fetches: 688
+               Buffers: shared hit=475
+ Planning:
+   Buffers: shared hit=1
+ Planning Time: 0.080 ms
+ Execution Time: 0.466 ms
+(16 rows)
+
+Time: 0.811 ms
+@END
+@BEGIN A6_collation
+ datcollate |  datctype  
+------------+------------
+ en_US.utf8 | en_US.utf8
+(1 row)
+
+Time: 0.689 ms
+@END
+@BEGIN A6_before
+                                                         QUERY PLAN                                                         
+----------------------------------------------------------------------------------------------------------------------------
+ Gather  (cost=1000.00..16128.00 rows=2500 width=76) (actual time=3.758..102.042 rows=93 loops=1)
+   Workers Planned: 2
+   Workers Launched: 2
+   Buffers: shared hit=7124 read=4629
+   ->  Parallel Seq Scan on big_event  (cost=0.00..14878.00 rows=1042 width=76) (actual time=4.083..82.722 rows=31 loops=3)
+         Filter: (lower(message) ~~ 'срабатывание защиты по вибрации № 512%'::text)
+         Rows Removed by Filter: 166636
+         Buffers: shared hit=7124 read=4629
+ Planning:
+   Buffers: shared hit=2 read=1
+ Planning Time: 0.060 ms
+ Execution Time: 102.076 ms
+(12 rows)
+
+Time: 102.442 ms
+                                                         QUERY PLAN                                                         
+----------------------------------------------------------------------------------------------------------------------------
+ Gather  (cost=1000.00..16128.00 rows=2500 width=76) (actual time=4.046..99.789 rows=93 loops=1)
+   Workers Planned: 2
+   Workers Launched: 2
+   Buffers: shared hit=7220 read=4533
+   ->  Parallel Seq Scan on big_event  (cost=0.00..14878.00 rows=1042 width=76) (actual time=2.531..83.238 rows=31 loops=3)
+         Filter: (lower(message) ~~ 'срабатывание защиты по вибрации № 512%'::text)
+         Rows Removed by Filter: 166636
+         Buffers: shared hit=7220 read=4533
+ Planning Time: 0.062 ms
+ Execution Time: 99.820 ms
+(10 rows)
+
+Time: 100.144 ms
+                                                         QUERY PLAN                                                         
+----------------------------------------------------------------------------------------------------------------------------
+ Gather  (cost=1000.00..16128.00 rows=2500 width=76) (actual time=2.951..102.296 rows=93 loops=1)
+   Workers Planned: 2
+   Workers Launched: 2
+   Buffers: shared hit=7316 read=4437
+   ->  Parallel Seq Scan on big_event  (cost=0.00..14878.00 rows=1042 width=76) (actual time=3.909..85.986 rows=31 loops=3)
+         Filter: (lower(message) ~~ 'срабатывание защиты по вибрации № 512%'::text)
+         Rows Removed by Filter: 166636
+         Buffers: shared hit=7316 read=4437
+ Planning Time: 0.064 ms
+ Execution Time: 102.325 ms
+(10 rows)
+
+Time: 102.642 ms
+@END
+@BEGIN A6_create
+CREATE INDEX
+Time: 642.416 ms
+@END
+@BEGIN A6_after
+                                                                            QUERY PLAN                                                                            
+------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Bitmap Heap Scan on big_event  (cost=54.05..6158.45 rows=2500 width=76) (actual time=0.057..0.514 rows=93 loops=1)
+   Filter: (lower(message) ~~ 'срабатывание защиты по вибрации № 512%'::text)
+   Heap Blocks: exact=51
+   Buffers: shared hit=29 read=25
+   ->  Bitmap Index Scan on be_lower_prefix  (cost=0.00..53.42 rows=2500 width=0) (actual time=0.032..0.033 rows=93 loops=1)
+         Index Cond: ((lower(message) ~>=~ 'срабатывание защиты по вибрации № 512'::text) AND (lower(message) ~<~ 'срабатывание защиты по вибрации № 513'::text))
+         Buffers: shared read=3
+ Planning:
+   Buffers: shared hit=44 read=3
+ Planning Time: 0.574 ms
+ Execution Time: 0.585 ms
+(11 rows)
+
+Time: 2.061 ms
+                                                                            QUERY PLAN                                                                            
+------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Bitmap Heap Scan on big_event  (cost=54.05..6158.45 rows=2500 width=76) (actual time=0.045..0.175 rows=93 loops=1)
+   Filter: (lower(message) ~~ 'срабатывание защиты по вибрации № 512%'::text)
+   Heap Blocks: exact=51
+   Buffers: shared hit=54
+   ->  Bitmap Index Scan on be_lower_prefix  (cost=0.00..53.42 rows=2500 width=0) (actual time=0.027..0.028 rows=93 loops=1)
+         Index Cond: ((lower(message) ~>=~ 'срабатывание защиты по вибрации № 512'::text) AND (lower(message) ~<~ 'срабатывание защиты по вибрации № 513'::text))
+         Buffers: shared hit=3
+ Planning Time: 0.083 ms
+ Execution Time: 0.243 ms
+(9 rows)
+
+Time: 0.670 ms
+                                                                            QUERY PLAN                                                                            
+------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Bitmap Heap Scan on big_event  (cost=54.05..6158.45 rows=2500 width=76) (actual time=0.043..0.198 rows=93 loops=1)
+   Filter: (lower(message) ~~ 'срабатывание защиты по вибрации № 512%'::text)
+   Heap Blocks: exact=51
+   Buffers: shared hit=54
+   ->  Bitmap Index Scan on be_lower_prefix  (cost=0.00..53.42 rows=2500 width=0) (actual time=0.027..0.027 rows=93 loops=1)
+         Index Cond: ((lower(message) ~>=~ 'срабатывание защиты по вибрации № 512'::text) AND (lower(message) ~<~ 'срабатывание защиты по вибрации № 513'::text))
+         Buffers: shared hit=3
+ Planning Time: 0.070 ms
+ Execution Time: 0.339 ms
+(9 rows)
+
+Time: 0.853 ms
+@END
+@BEGIN A7_before
+                                                                          QUERY PLAN                                                                          
+--------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Finalize GroupAggregate  (cost=41017.30..44493.87 rows=25396 width=44) (actual time=72.379..77.395 rows=432 loops=1)
+   Group Key: (date_trunc('hour'::text, ts)), sensor_id
+   Buffers: shared hit=5512 read=14428
+   ->  Gather Merge  (cost=41017.30..43829.60 rows=21984 width=44) (actual time=72.324..76.942 rows=630 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared hit=5512 read=14428
+         ->  Partial GroupAggregate  (cost=40017.27..40292.07 rows=10992 width=44) (actual time=55.428..56.792 rows=210 loops=3)
+               Group Key: (date_trunc('hour'::text, ts)), sensor_id
+               Buffers: shared hit=5512 read=14428
+               ->  Sort  (cost=40017.27..40044.75 rows=10992 width=18) (actual time=55.367..55.730 rows=8640 loops=3)
+                     Sort Key: (date_trunc('hour'::text, ts)), sensor_id
+                     Sort Method: quicksort  Memory: 710kB
+                     Buffers: shared hit=5512 read=14428
+                     Worker 0:  Sort Method: quicksort  Memory: 777kB
+                     Worker 1:  Sort Method: quicksort  Memory: 487kB
+                     ->  Parallel Seq Scan on big_telemetry  (cost=0.00..39279.48 rows=10992 width=18) (actual time=41.407..53.423 rows=8640 loops=3)
+                           Filter: ((ts >= '2026-09-03 00:00:00+03'::timestamp with time zone) AND (ts < '2026-09-04 00:00:00+03'::timestamp with time zone))
+                           Rows Removed by Filter: 1028160
+                           Buffers: shared hit=5384 read=14428
+ Planning:
+   Buffers: shared hit=15 read=3
+ Planning Time: 0.240 ms
+ Execution Time: 77.627 ms
+(24 rows)
+
+Time: 79.068 ms
+                                                                          QUERY PLAN                                                                          
+--------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Finalize GroupAggregate  (cost=41017.30..44493.87 rows=25396 width=44) (actual time=59.464..64.343 rows=432 loops=1)
+   Group Key: (date_trunc('hour'::text, ts)), sensor_id
+   Buffers: shared hit=5539 read=14401
+   ->  Gather Merge  (cost=41017.30..43829.60 rows=21984 width=44) (actual time=59.407..63.767 rows=612 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared hit=5539 read=14401
+         ->  Partial GroupAggregate  (cost=40017.27..40292.07 rows=10992 width=44) (actual time=46.887..48.255 rows=204 loops=3)
+               Group Key: (date_trunc('hour'::text, ts)), sensor_id
+               Buffers: shared hit=5539 read=14401
+               ->  Sort  (cost=40017.27..40044.75 rows=10992 width=18) (actual time=46.873..47.231 rows=8640 loops=3)
+                     Sort Key: (date_trunc('hour'::text, ts)), sensor_id
+                     Sort Method: quicksort  Memory: 487kB
+                     Buffers: shared hit=5539 read=14401
+                     Worker 0:  Sort Method: quicksort  Memory: 487kB
+                     Worker 1:  Sort Method: quicksort  Memory: 808kB
+                     ->  Parallel Seq Scan on big_telemetry  (cost=0.00..39279.48 rows=10992 width=18) (actual time=33.471..44.746 rows=8640 loops=3)
+                           Filter: ((ts >= '2026-09-03 00:00:00+03'::timestamp with time zone) AND (ts < '2026-09-04 00:00:00+03'::timestamp with time zone))
+                           Rows Removed by Filter: 1028160
+                           Buffers: shared hit=5411 read=14401
+ Planning Time: 0.093 ms
+ Execution Time: 64.470 ms
+(22 rows)
+
+Time: 65.011 ms
+                                                                          QUERY PLAN                                                                          
+--------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Finalize GroupAggregate  (cost=41017.30..44493.87 rows=25396 width=44) (actual time=54.283..59.144 rows=432 loops=1)
+   Group Key: (date_trunc('hour'::text, ts)), sensor_id
+   Buffers: shared hit=5635 read=14305 written=3
+   ->  Gather Merge  (cost=41017.30..43829.60 rows=21984 width=44) (actual time=54.269..58.711 rows=630 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared hit=5635 read=14305 written=3
+         ->  Partial GroupAggregate  (cost=40017.27..40292.07 rows=10992 width=44) (actual time=42.335..43.638 rows=210 loops=3)
+               Group Key: (date_trunc('hour'::text, ts)), sensor_id
+               Buffers: shared hit=5635 read=14305 written=3
+               ->  Sort  (cost=40017.27..40044.75 rows=10992 width=18) (actual time=42.319..42.679 rows=8640 loops=3)
+                     Sort Key: (date_trunc('hour'::text, ts)), sensor_id
+                     Sort Method: quicksort  Memory: 777kB
+                     Buffers: shared hit=5635 read=14305 written=3
+                     Worker 0:  Sort Method: quicksort  Memory: 710kB
+                     Worker 1:  Sort Method: quicksort  Memory: 487kB
+                     ->  Parallel Seq Scan on big_telemetry  (cost=0.00..39279.48 rows=10992 width=18) (actual time=30.323..40.565 rows=8640 loops=3)
+                           Filter: ((ts >= '2026-09-03 00:00:00+03'::timestamp with time zone) AND (ts < '2026-09-04 00:00:00+03'::timestamp with time zone))
+                           Rows Removed by Filter: 1028160
+                           Buffers: shared hit=5507 read=14305 written=3
+ Planning Time: 0.091 ms
+ Execution Time: 59.276 ms
+(22 rows)
+
+Time: 59.751 ms
+@END
+@BEGIN A7_btree_create
+CREATE INDEX
+Time: 851.089 ms
+@END
+@BEGIN A7_btree
+                                                                      QUERY PLAN                                                                      
+------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=3374.27..3437.76 rows=25396 width=44) (actual time=20.971..21.006 rows=432 loops=1)
+   Sort Key: (date_trunc('hour'::text, ts)), sensor_id
+   Sort Method: quicksort  Memory: 41kB
+   Buffers: shared hit=166 read=29
+   ->  HashAggregate  (cost=1071.83..1516.26 rows=25396 width=44) (actual time=20.268..20.706 rows=432 loops=1)
+         Group Key: date_trunc('hour'::text, ts), sensor_id
+         Batches: 1  Memory Usage: 1041kB
+         Buffers: shared hit=166 read=29
+         ->  Index Scan using bt_ts_btree on big_telemetry  (cost=0.43..873.98 rows=26380 width=18) (actual time=0.087..11.906 rows=25920 loops=1)
+               Index Cond: ((ts >= '2026-09-03 00:00:00+03'::timestamp with time zone) AND (ts < '2026-09-04 00:00:00+03'::timestamp with time zone))
+               Buffers: shared hit=166 read=29
+ Planning:
+   Buffers: shared hit=16 read=1
+ Planning Time: 0.288 ms
+ Execution Time: 22.305 ms
+(15 rows)
+
+Time: 23.405 ms
+                                                                      QUERY PLAN                                                                      
+------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=3374.27..3437.76 rows=25396 width=44) (actual time=14.296..14.313 rows=432 loops=1)
+   Sort Key: (date_trunc('hour'::text, ts)), sensor_id
+   Sort Method: quicksort  Memory: 41kB
+   Buffers: shared hit=195
+   ->  HashAggregate  (cost=1071.83..1516.26 rows=25396 width=44) (actual time=13.957..14.176 rows=432 loops=1)
+         Group Key: date_trunc('hour'::text, ts), sensor_id
+         Batches: 1  Memory Usage: 1041kB
+         Buffers: shared hit=195
+         ->  Index Scan using bt_ts_btree on big_telemetry  (cost=0.43..873.98 rows=26380 width=18) (actual time=0.053..7.605 rows=25920 loops=1)
+               Index Cond: ((ts >= '2026-09-03 00:00:00+03'::timestamp with time zone) AND (ts < '2026-09-04 00:00:00+03'::timestamp with time zone))
+               Buffers: shared hit=195
+ Planning Time: 0.184 ms
+ Execution Time: 15.176 ms
+(13 rows)
+
+Time: 15.915 ms
+                                                                      QUERY PLAN                                                                      
+------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=3374.27..3437.76 rows=25396 width=44) (actual time=11.083..11.101 rows=432 loops=1)
+   Sort Key: (date_trunc('hour'::text, ts)), sensor_id
+   Sort Method: quicksort  Memory: 41kB
+   Buffers: shared hit=195
+   ->  HashAggregate  (cost=1071.83..1516.26 rows=25396 width=44) (actual time=10.734..10.968 rows=432 loops=1)
+         Group Key: date_trunc('hour'::text, ts), sensor_id
+         Batches: 1  Memory Usage: 1041kB
+         Buffers: shared hit=195
+         ->  Index Scan using bt_ts_btree on big_telemetry  (cost=0.43..873.98 rows=26380 width=18) (actual time=0.027..6.238 rows=25920 loops=1)
+               Index Cond: ((ts >= '2026-09-03 00:00:00+03'::timestamp with time zone) AND (ts < '2026-09-04 00:00:00+03'::timestamp with time zone))
+               Buffers: shared hit=195
+ Planning Time: 0.093 ms
+ Execution Time: 11.549 ms
+(13 rows)
+
+Time: 12.075 ms
+@END
+@BEGIN A7_btree_size
+ size  
+-------
+ 24 MB
+(1 row)
+
+Time: 0.740 ms
+@END
+DROP INDEX
+Time: 7.296 ms
+@BEGIN A7_brin_create
+CREATE INDEX
+Time: 198.529 ms
+@END
+@BEGIN A7_brin
+                                                                         QUERY PLAN                                                                         
+------------------------------------------------------------------------------------------------------------------------------------------------------------
+ GroupAggregate  (cost=23220.38..23928.61 rows=25396 width=44) (actual time=10.702..14.466 rows=432 loops=1)
+   Group Key: (date_trunc('hour'::text, ts)), sensor_id
+   Buffers: shared hit=174 read=57
+   ->  Sort  (cost=23220.38..23286.33 rows=26380 width=18) (actual time=10.678..11.682 rows=25920 loops=1)
+         Sort Key: (date_trunc('hour'::text, ts)), sensor_id
+         Sort Method: quicksort  Memory: 1781kB
+         Buffers: shared hit=174 read=57
+         ->  Bitmap Heap Scan on big_telemetry  (cost=26.64..21283.15 rows=26380 width=18) (actual time=0.480..5.807 rows=25920 loops=1)
+               Recheck Cond: ((ts >= '2026-09-03 00:00:00+03'::timestamp with time zone) AND (ts < '2026-09-04 00:00:00+03'::timestamp with time zone))
+               Rows Removed by Index Recheck: 9248
+               Heap Blocks: lossy=224
+               Buffers: shared hit=174 read=57
+               ->  Bitmap Index Scan on bt_ts_brin  (cost=0.00..20.05 rows=30101 width=0) (actual time=0.103..0.104 rows=2240 loops=1)
+                     Index Cond: ((ts >= '2026-09-03 00:00:00+03'::timestamp with time zone) AND (ts < '2026-09-04 00:00:00+03'::timestamp with time zone))
+                     Buffers: shared hit=7
+ Planning:
+   Buffers: shared hit=21
+ Planning Time: 0.257 ms
+ Execution Time: 14.637 ms
+(19 rows)
+
+Time: 15.457 ms
+                                                                         QUERY PLAN                                                                         
+------------------------------------------------------------------------------------------------------------------------------------------------------------
+ GroupAggregate  (cost=23220.38..23928.61 rows=25396 width=44) (actual time=10.565..14.766 rows=432 loops=1)
+   Group Key: (date_trunc('hour'::text, ts)), sensor_id
+   Buffers: shared hit=228
+   ->  Sort  (cost=23220.38..23286.33 rows=26380 width=18) (actual time=10.542..11.659 rows=25920 loops=1)
+         Sort Key: (date_trunc('hour'::text, ts)), sensor_id
+         Sort Method: quicksort  Memory: 1781kB
+         Buffers: shared hit=228
+         ->  Bitmap Heap Scan on big_telemetry  (cost=26.64..21283.15 rows=26380 width=18) (actual time=0.436..5.783 rows=25920 loops=1)
+               Recheck Cond: ((ts >= '2026-09-03 00:00:00+03'::timestamp with time zone) AND (ts < '2026-09-04 00:00:00+03'::timestamp with time zone))
+               Rows Removed by Index Recheck: 9248
+               Heap Blocks: lossy=224
+               Buffers: shared hit=228
+               ->  Bitmap Index Scan on bt_ts_brin  (cost=0.00..20.05 rows=30101 width=0) (actual time=0.082..0.082 rows=2240 loops=1)
+                     Index Cond: ((ts >= '2026-09-03 00:00:00+03'::timestamp with time zone) AND (ts < '2026-09-04 00:00:00+03'::timestamp with time zone))
+                     Buffers: shared hit=4
+ Planning:
+   Buffers: shared hit=1
+ Planning Time: 0.098 ms
+ Execution Time: 14.935 ms
+(19 rows)
+
+Time: 15.505 ms
+                                                                         QUERY PLAN                                                                         
+------------------------------------------------------------------------------------------------------------------------------------------------------------
+ GroupAggregate  (cost=23220.38..23928.61 rows=25396 width=44) (actual time=13.159..19.549 rows=432 loops=1)
+   Group Key: (date_trunc('hour'::text, ts)), sensor_id
+   Buffers: shared hit=228
+   ->  Sort  (cost=23220.38..23286.33 rows=26380 width=18) (actual time=13.124..14.879 rows=25920 loops=1)
+         Sort Key: (date_trunc('hour'::text, ts)), sensor_id
+         Sort Method: quicksort  Memory: 1781kB
+         Buffers: shared hit=228
+         ->  Bitmap Heap Scan on big_telemetry  (cost=26.64..21283.15 rows=26380 width=18) (actual time=0.337..7.048 rows=25920 loops=1)
+               Recheck Cond: ((ts >= '2026-09-03 00:00:00+03'::timestamp with time zone) AND (ts < '2026-09-04 00:00:00+03'::timestamp with time zone))
+               Rows Removed by Index Recheck: 9248
+               Heap Blocks: lossy=224
+               Buffers: shared hit=228
+               ->  Bitmap Index Scan on bt_ts_brin  (cost=0.00..20.05 rows=30101 width=0) (actual time=0.073..0.074 rows=2240 loops=1)
+                     Index Cond: ((ts >= '2026-09-03 00:00:00+03'::timestamp with time zone) AND (ts < '2026-09-04 00:00:00+03'::timestamp with time zone))
+                     Buffers: shared hit=4
+ Planning:
+   Buffers: shared hit=1
+ Planning Time: 0.092 ms
+ Execution Time: 19.840 ms
+(19 rows)
+
+Time: 20.487 ms
+@END
+@BEGIN A7_brin_size
+ size  
+-------
+ 40 kB
+(1 row)
+
+Time: 0.634 ms
+@END
+@BEGIN A1_equivalence
+ differing_rows 
+----------------
+              0
+(1 row)
+
+Time: 76.027 ms
+@END
+@BEGIN A3_equivalence
+ differing_rows 
+----------------
+              0
+(1 row)
+
+Time: 2124.271 ms (00:02.124)
+@END
+psql:/tmp/kbdb_sem05/seminar05.sql:302: NOTICE:  table "ev_bare" does not exist, skipping
+psql:/tmp/kbdb_sem05/seminar05.sql:302: NOTICE:  table "ev_indexed" does not exist, skipping
+DROP TABLE
+Time: 0.708 ms
+CREATE TABLE
+Time: 10.188 ms
+CREATE TABLE
+Time: 11.879 ms
+@BEGIN A8_bare
+                                                                   QUERY PLAN                                                                   
+------------------------------------------------------------------------------------------------------------------------------------------------
+ Insert on ev_bare  (cost=0.42..5276.16 rows=0 width=0) (actual time=155.488..155.489 rows=0 loops=1)
+   Buffers: shared hit=105034 read=2624 dirtied=2351 written=2353
+   ->  Index Scan using big_event_pkey on big_event  (cost=0.42..5276.16 rows=101227 width=153) (actual time=0.054..26.545 rows=100000 loops=1)
+         Index Cond: (id <= 100000)
+         Buffers: shared hit=114 read=2624
+ Planning:
+   Buffers: shared hit=13 read=1 dirtied=1
+ Planning Time: 0.327 ms
+ Execution Time: 155.583 ms
+(9 rows)
+
+Time: 226.499 ms
+@END
+@BEGIN A8_indexed
+                                                                   QUERY PLAN                                                                   
+------------------------------------------------------------------------------------------------------------------------------------------------
+ Insert on ev_indexed  (cost=0.42..5276.16 rows=0 width=0) (actual time=4219.914..4219.915 rows=0 loops=1)
+   Buffers: shared hit=1106861 read=6 dirtied=5356 written=5353
+   ->  Index Scan using big_event_pkey on big_event  (cost=0.42..5276.16 rows=101227 width=153) (actual time=0.018..25.224 rows=100000 loops=1)
+         Index Cond: (id <= 100000)
+         Buffers: shared hit=2736 read=2
+ Planning Time: 0.081 ms
+ Execution Time: 4219.993 ms
+(7 rows)
+
+Time: 4255.827 ms (00:04.256)
+@END
+@BEGIN A8_counts
+  bare  | indexed 
+--------+---------
+ 100000 |  100000
+(1 row)
+
+Time: 20.163 ms
+@END
+@BEGIN A8_sizes
+    relname    | table_size | indexes_size 
+---------------+------------+--------------
+ big_event     | 92 MB      | 45 MB
+ big_telemetry | 155 MB     | 94 MB
+ ev_bare       | 18 MB      | 0 bytes
+ ev_indexed    | 18 MB      | 24 MB
+(4 rows)
+
+Time: 3.578 ms
+@END
+ pg_stat_force_next_flush 
+--------------------------
+ 
+(1 row)
+
+Time: 0.518 ms
+ pg_stat_clear_snapshot 
+------------------------
+ 
+(1 row)
+
+Time: 0.245 ms
+@BEGIN A8_stats
+    relname    |  indexrelname   | idx_scan |   size   |  bytes   
+---------------+-----------------+----------+----------+----------
+ big_telemetry | bt_sensor_ts    |       80 | 94 MB    | 98131968
+ big_event     | be_message_trgm |        3 | 23 MB    | 24240128
+ big_event     | big_event_pkey  |        2 | 11 MB    | 11255808
+ big_event     | be_lower_prefix |        3 | 10032 kB | 10272768
+ big_event     | be_attrs_gin    |        3 | 1256 kB  |  1286144
+ big_event     | be_unacked      |        3 | 328 kB   |   335872
+ big_event     | be_stop         |        3 | 176 kB   |   180224
+ big_telemetry | bt_ts_brin      |        3 | 40 kB    |    40960
+(8 rows)
+
+Time: 4.943 ms
+@END
+@BEGIN A8_copy_stats
+       indexrelname        |  size   
+---------------------------+---------
+ ev_indexed_message_idx    | 11 MB
+ ev_indexed_lower_idx      | 6744 kB
+ ev_indexed_attrs_idx      | 3984 kB
+ ev_indexed_pkey           | 2208 kB
+ ev_indexed_ts_unit_id_idx | 80 kB
+ ev_indexed_unit_id_ts_idx | 56 kB
+(6 rows)
+
+Time: 1.364 ms
+@END
+DROP TABLE
+Time: 13.632 ms
