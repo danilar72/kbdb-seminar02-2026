@@ -1,0 +1,651 @@
+﻿Семинар 4. Ручное воспроизведение задач 1–10
+
+Откройте Docker Desktop и два окна PowerShell. В каждом:
+cd "C:\Games\sem1\kbdb-seminar01-2026"
+docker compose exec postgres psql -U student -d plant_sem04
+
+В A: \set PROMPT1 '[A] %/%R%x%# '
+В B: \set PROMPT1 '[B] %/%R%x%# '
+В обоих: \timing on
+В обоих: \pset pager off
+В обоих: \set VERBOSITY verbose
+
+Каждый шаг выполняйте только в обозначенном окне. Если указано «ждёт», не отменяйте запрос и перейдите в другое окно. Команды BEGIN и COMMIT вводите отдельно. Перед каждым вариантом завершите обе транзакции (при необходимости ROLLBACK), затем в A выполните:
+\i /tmp/kbdb_sem04/setup.sql
+Это пересоздаёт только лабораторные таблицы в plant_sem04. Журнал на компьютере не изменяется. Если файл не найден, выйдите из psql (\q) и повторно выполните setup.ps1 из PowerShell.
+
+===========================================================================
+1. Атомарность
+Перед началом — сброс данных в A:
+\i /tmp/kbdb_sem04/setup.sql
+
+1. A:
+begin;
+
+2. A:
+update lab_stock set qty = qty - 2 where station = 'Северная' and part_code = '6312';
+
+3. A:
+update lab_stock set qty = qty - 5 where station = 'Восточная' and part_code = '6312';
+
+4. A:
+select qty from lab_stock where station = 'Северная' and part_code = '6312';
+
+5. A:
+commit;
+
+6. A:
+select qty from lab_stock where station = 'Северная' and part_code = '6312';
+
+Ожидается: 23514, затем 25P02, COMMIT возвращает ROLLBACK, остаток 10.
+Объяснение: Нарушение CHECK прерывает транзакцию, оба изменения отменяются.
+
+===========================================================================
+1. Точка сохранения
+Перед началом — сброс данных в A:
+\i /tmp/kbdb_sem04/setup.sql
+
+1. A:
+begin;
+
+2. A:
+update lab_stock set qty = qty - 2 where station = 'Северная' and part_code = '6312';
+
+3. A:
+savepoint before_east;
+
+4. A:
+update lab_stock set qty = qty - 5 where station = 'Восточная' and part_code = '6312';
+
+5. A:
+rollback to savepoint before_east;
+
+6. A:
+update lab_stock set qty = qty - 4 where station = 'Восточная' and part_code = '6312';
+
+7. A:
+commit;
+
+8. A:
+select station, qty from lab_stock where part_code = '6312' order by station;
+
+Ожидается: Северная 8, Восточная 0.
+Объяснение: Отменяется только часть после SAVEPOINT.
+
+===========================================================================
+2. Миграция: ошибка и исправление
+Перед началом — сброс данных в A:
+\i /tmp/kbdb_sem04/setup.sql
+
+1. A:
+select id, quote_literal(severity) from lab_event where severity not in ('info','warning','alarm','unplanned_stop');
+
+2. A:
+begin;
+
+3. A:
+create table lab_severity (id int generated always as identity primary key, code text not null unique, rank int not null unique check (rank between 1 and 4));
+
+4. A:
+insert into lab_severity (code, rank) values ('info',1), ('warning',2), ('alarm',3), ('unplanned_stop',4);
+
+5. A:
+alter table lab_event add column severity_id int references lab_severity(id);
+
+6. A:
+update lab_event e set severity_id = s.id from lab_severity s where s.code = e.severity;
+
+7. A:
+alter table lab_event alter column severity_id set not null;
+
+8. A:
+alter table lab_event drop column severity;
+
+9. A:
+commit;
+
+10. A:
+\dt lab_*
+
+11. A:
+\d lab_event
+
+12. A:
+begin;
+
+13. A:
+create table lab_severity (id int generated always as identity primary key, code text not null unique, rank int not null unique check (rank between 1 and 4));
+
+14. A:
+insert into lab_severity (code, rank) values ('info',1), ('warning',2), ('alarm',3), ('unplanned_stop',4);
+
+15. A:
+alter table lab_event add column severity_id int references lab_severity(id);
+
+16. A:
+update lab_event e set severity_id = s.id from lab_severity s where s.code = lower(trim(e.severity));
+
+17. A:
+alter table lab_event alter column severity_id set not null;
+
+18. A:
+alter table lab_event drop column severity;
+
+19. A:
+commit;
+
+20. A:
+select s.code, count(*) from lab_event e join lab_severity s on s.id = e.severity_id group by s.code, s.rank order by s.rank;
+
+Ожидается: Сначала UPDATE 24, ошибка NOT NULL, откат; затем UPDATE 26, COMMIT, 15/5/4/2.
+Объяснение: Пробел после warning и заглавная буква в Alarm мешают точному сравнению. DDL PostgreSQL в данном случае откатывается вместе с DML. Не сбрасывать данные между ошибочной и исправленной попыткой.
+
+===========================================================================
+3. Потерянное обновление
+Перед началом — сброс данных в A:
+\i /tmp/kbdb_sem04/setup.sql
+
+1. A:
+begin;
+
+2. B:
+begin;
+
+3. A:
+select qty from lab_stock where station = 'Северная' and part_code = '6312';
+
+4. B:
+select qty from lab_stock where station = 'Северная' and part_code = '6312';
+
+5. A:
+update lab_stock set qty = 8 where station = 'Северная' and part_code = '6312';
+
+6. A:
+commit;
+
+7. B:
+update lab_stock set qty = 8 where station = 'Северная' and part_code = '6312';
+
+8. B:
+commit;
+
+9. A:
+select qty from lab_stock where station = 'Северная' and part_code = '6312';
+
+Ожидается: Оба читают 10, итог 8 вместо 6.
+Объяснение: B перезаписывает результат A устаревшим вычисленным значением.
+
+===========================================================================
+4а. Атомарный UPDATE
+Перед началом — сброс данных в A:
+\i /tmp/kbdb_sem04/setup.sql
+
+1. A:
+begin;
+
+2. B:
+begin;
+
+3. A:
+update lab_stock set qty = qty - 2 where station = 'Северная' and part_code = '6312';
+
+4. B (ждёт):
+update lab_stock set qty = qty - 2 where station = 'Северная' and part_code = '6312';
+
+5. A:
+commit;
+
+6. B (дождаться UPDATE 1):
+commit;
+
+7. A:
+select qty from lab_stock where station = 'Северная' and part_code = '6312';
+
+Ожидается: B ждёт, итог 6.
+Объяснение: После освобождения блокировки выражение вычисляется по актуальному остатку.
+
+===========================================================================
+4а. Проверка достаточности остатка
+Перед началом — сброс данных в A:
+\i /tmp/kbdb_sem04/setup.sql
+
+1. A:
+begin;
+
+2. B:
+begin;
+
+3. A:
+update lab_stock set qty = qty - 8 where station = 'Северная' and part_code = '6312';
+
+4. B (ждёт):
+update lab_stock set qty = qty - 3 where station = 'Северная' and part_code = '6312' and qty >= 3;
+
+5. A:
+commit;
+
+6. B (дождаться UPDATE 0):
+commit;
+
+7. A:
+select qty from lab_stock where station = 'Северная' and part_code = '6312';
+
+Ожидается: UPDATE 0 в B, остаток 2.
+Объяснение: После ожидания условие WHERE проверяется снова.
+
+===========================================================================
+4б. SELECT FOR UPDATE
+Перед началом — сброс данных в A:
+\i /tmp/kbdb_sem04/setup.sql
+
+1. A:
+begin;
+
+2. B:
+begin;
+
+3. A:
+select qty from lab_stock where station = 'Северная' and part_code = '6312' for update;
+
+4. B (ждёт):
+select qty from lab_stock where station = 'Северная' and part_code = '6312' for update;
+
+5. A:
+update lab_stock set qty = 8 where station = 'Северная' and part_code = '6312';
+
+6. A:
+commit;
+
+7. B (прочитает 8):
+update lab_stock set qty = 6 where station = 'Северная' and part_code = '6312';
+
+8. B:
+commit;
+
+9. A:
+select qty from lab_stock where station = 'Северная' and part_code = '6312';
+
+Ожидается: B ждёт, читает 8, итог 6.
+Объяснение: Блокировка строки берётся при чтении, до вычисления нового значения.
+
+===========================================================================
+4в. Repeatable Read и повтор
+Перед началом — сброс данных в A:
+\i /tmp/kbdb_sem04/setup.sql
+
+1. A:
+begin isolation level repeatable read;
+
+2. B:
+begin isolation level repeatable read;
+
+3. A:
+select qty from lab_stock where station = 'Северная' and part_code = '6312';
+
+4. B:
+select qty from lab_stock where station = 'Северная' and part_code = '6312';
+
+5. A:
+update lab_stock set qty = 8 where station = 'Северная' and part_code = '6312';
+
+6. A:
+commit;
+
+7. B:
+update lab_stock set qty = 8 where station = 'Северная' and part_code = '6312';
+
+8. B:
+rollback;
+
+9. B:
+begin isolation level repeatable read;
+
+10. B:
+select qty from lab_stock where station = 'Северная' and part_code = '6312';
+
+11. B:
+update lab_stock set qty = 6 where station = 'Северная' and part_code = '6312';
+
+12. B:
+commit;
+
+13. A:
+select qty from lab_stock where station = 'Северная' and part_code = '6312';
+
+Ожидается: B получает 40001, после повторной транзакции итог 6.
+Объяснение: Повторяется вся транзакция: новое чтение, новый расчёт, запись.
+
+===========================================================================
+5. Неповторяемое чтение: read committed
+Перед началом — сброс данных в A:
+\i /tmp/kbdb_sem04/setup.sql
+
+1. A:
+begin isolation level read committed;
+
+2. A:
+select qty from lab_stock where station = 'Северная' and part_code = '6312';
+
+3. B (без BEGIN):
+update lab_stock set qty = 7 where station = 'Северная' and part_code = '6312';
+
+4. A:
+select qty from lab_stock where station = 'Северная' and part_code = '6312';
+
+5. A:
+commit;
+
+Ожидается: A читает 10 и 7.
+Объяснение: Read Committed обновляет снимок на каждом запросе, Repeatable Read сохраняет снимок транзакции.
+
+===========================================================================
+6. Фантомное чтение: read committed
+Перед началом — сброс данных в A:
+\i /tmp/kbdb_sem04/setup.sql
+
+1. A:
+begin isolation level read committed;
+
+2. A:
+select count(*) from lab_job where status = 'new';
+
+3. B (без BEGIN):
+insert into lab_job (id, unit_id, task) values (7, 'K-2', 'Проверить муфту');
+
+4. A:
+select count(*) from lab_job where status = 'new';
+
+5. A:
+commit;
+
+Ожидается: A читает 6 и 7.
+Объяснение: В PostgreSQL Repeatable Read предотвращает фантомы благодаря постоянному снимку.
+
+===========================================================================
+5. Неповторяемое чтение: repeatable read
+Перед началом — сброс данных в A:
+\i /tmp/kbdb_sem04/setup.sql
+
+1. A:
+begin isolation level repeatable read;
+
+2. A:
+select qty from lab_stock where station = 'Северная' and part_code = '6312';
+
+3. B (без BEGIN):
+update lab_stock set qty = 7 where station = 'Северная' and part_code = '6312';
+
+4. A:
+select qty from lab_stock where station = 'Северная' and part_code = '6312';
+
+5. A:
+commit;
+
+Ожидается: A читает 10 и 10.
+Объяснение: Read Committed обновляет снимок на каждом запросе, Repeatable Read сохраняет снимок транзакции.
+
+===========================================================================
+6. Фантомное чтение: repeatable read
+Перед началом — сброс данных в A:
+\i /tmp/kbdb_sem04/setup.sql
+
+1. A:
+begin isolation level repeatable read;
+
+2. A:
+select count(*) from lab_job where status = 'new';
+
+3. B (без BEGIN):
+insert into lab_job (id, unit_id, task) values (7, 'K-2', 'Проверить муфту');
+
+4. A:
+select count(*) from lab_job where status = 'new';
+
+5. A:
+commit;
+
+Ожидается: A читает 6 и 6.
+Объяснение: В PostgreSQL Repeatable Read предотвращает фантомы благодаря постоянному снимку.
+
+===========================================================================
+7. Аномалия сериализации: repeatable read
+Перед началом — сброс данных в A:
+\i /tmp/kbdb_sem04/setup.sql
+
+1. A:
+begin isolation level repeatable read;
+
+2. B:
+begin isolation level repeatable read;
+
+3. A:
+select count(*) from lab_unit_state where station = 'Северная' and status = 'in_service';
+
+4. B:
+select count(*) from lab_unit_state where station = 'Северная' and status = 'in_service';
+
+5. A:
+update lab_unit_state set status = 'reserve' where unit_id = 'K-1';
+
+6. B:
+update lab_unit_state set status = 'reserve' where unit_id = 'K-3';
+
+7. A:
+commit;
+
+8. B:
+commit;
+
+9. A:
+select unit_id, status from lab_unit_state order by unit_id;
+
+10. A:
+select count(*) from lab_unit_state where station = 'Северная' and status = 'in_service';
+
+Ожидается: В работе 0 при Repeatable Read.
+Объяснение: Транзакции меняют разные строки, но нарушают общее правило. Serializable обнаруживает конфликт зависимостей. При повторе нужно заново проверить число работающих агрегатов.
+
+===========================================================================
+7. Аномалия сериализации: serializable
+Перед началом — сброс данных в A:
+\i /tmp/kbdb_sem04/setup.sql
+
+1. A:
+begin isolation level serializable;
+
+2. B:
+begin isolation level serializable;
+
+3. A:
+select count(*) from lab_unit_state where station = 'Северная' and status = 'in_service';
+
+4. B:
+select count(*) from lab_unit_state where station = 'Северная' and status = 'in_service';
+
+5. A:
+update lab_unit_state set status = 'reserve' where unit_id = 'K-1';
+
+6. B:
+update lab_unit_state set status = 'reserve' where unit_id = 'K-3';
+
+7. A:
+commit;
+
+8. B:
+commit;
+
+9. A:
+select unit_id, status from lab_unit_state order by unit_id;
+
+10. A:
+select count(*) from lab_unit_state where station = 'Северная' and status = 'in_service';
+
+Ожидается: Одна транзакция отклонена с 40001, в работе 1 агрегат. Если ошибка возникла раньше COMMIT, завершите отклонённую транзакцию ROLLBACK.
+Объяснение: Транзакции меняют разные строки, но нарушают общее правило. Serializable обнаруживает конфликт зависимостей. При повторе нужно заново проверить число работающих агрегатов.
+
+===========================================================================
+8. Взаимоблокировка
+Перед началом — сброс данных в A:
+\i /tmp/kbdb_sem04/setup.sql
+
+1. A:
+begin;
+
+2. B:
+begin;
+
+3. A:
+update lab_stock set qty = qty - 1 where station = 'Северная' and part_code = '6312';
+
+4. B:
+update lab_stock set qty = qty - 1 where station = 'Восточная' and part_code = '6312';
+
+5. A (ждёт):
+update lab_stock set qty = qty + 1 where station = 'Восточная' and part_code = '6312';
+
+6. B (возникает цикл):
+update lab_stock set qty = qty + 1 where station = 'Северная' and part_code = '6312';
+
+7. окно, где появилась ошибка 40P01:
+rollback;
+
+8. другое окно, после завершения UPDATE:
+commit;
+
+9. A:
+select station, qty from lab_stock where part_code = '6312' order by station;
+
+Ожидается: Одна транзакция прервана, другая завершилась. Общий остаток 14.
+Объяснение: Каждая сессия удерживает строку, которую хочет захватить другая. Сервер выбирает жертву; это не обязательно B.
+
+===========================================================================
+8. Исправление: единый порядок
+Перед началом — сброс данных в A:
+\i /tmp/kbdb_sem04/setup.sql
+
+1. A:
+begin;
+
+2. B:
+begin;
+
+3. A:
+select station, qty from lab_stock where part_code = '6312' order by station for update;
+
+4. B (ждёт):
+select station, qty from lab_stock where part_code = '6312' order by station for update;
+
+5. A:
+update lab_stock set qty = qty - 1 where station = 'Северная' and part_code = '6312';
+
+6. A:
+update lab_stock set qty = qty + 1 where station = 'Восточная' and part_code = '6312';
+
+7. A:
+commit;
+
+8. B (дождаться результата):
+update lab_stock set qty = qty - 1 where station = 'Восточная' and part_code = '6312';
+
+9. B:
+update lab_stock set qty = qty + 1 where station = 'Северная' and part_code = '6312';
+
+10. B:
+commit;
+
+11. A:
+select station, qty from lab_stock where part_code = '6312' order by station;
+
+Ожидается: Оба переноса успешны, Северная 10, Восточная 4.
+Объяснение: Одинаковый порядок захвата не позволяет создать цикл ожидания в данном опыте.
+
+===========================================================================
+9. Очередь: FOR UPDATE
+Перед началом — сброс данных в A:
+\i /tmp/kbdb_sem04/setup.sql
+
+1. A:
+begin;
+
+2. B:
+begin;
+
+3. A:
+select id, task from lab_job where status = 'new' order by id limit 1 for update;
+
+4. B (ждёт):
+select id, task from lab_job where status = 'new' order by id limit 1 for update;
+
+5. A:
+update lab_job set status = 'in_progress', worker = 'A', taken_at = now() where id = 1;
+
+6. A:
+commit;
+
+7. B (после получения заявки 2):
+commit;
+
+8. A:
+select id, status, worker from lab_job order by id;
+
+Ожидается: A получает 1, B получает 2 после COMMIT A.
+Объяснение: SKIP LOCKED пропускает заблокированную заявку. В этом опыте B только выбирает заявку 2, не меняет её статус.
+
+===========================================================================
+9. Очередь: FOR UPDATE SKIP LOCKED
+Перед началом — сброс данных в A:
+\i /tmp/kbdb_sem04/setup.sql
+
+1. A:
+begin;
+
+2. B:
+begin;
+
+3. A:
+select id, task from lab_job where status = 'new' order by id limit 1 for update skip locked;
+
+4. B (сразу заявка 2):
+select id, task from lab_job where status = 'new' order by id limit 1 for update skip locked;
+
+5. A:
+update lab_job set status = 'in_progress', worker = 'A', taken_at = now() where id = 1;
+
+6. A:
+commit;
+
+7. B (после получения заявки 2):
+commit;
+
+8. A:
+select id, status, worker from lab_job order by id;
+
+Ожидается: A получает 1, B получает 2 сразу.
+Объяснение: SKIP LOCKED пропускает заблокированную заявку. В этом опыте B только выбирает заявку 2, не меняет её статус.
+
+===========================================================================
+10. Оптимистическая блокировка (без BEGIN)
+Перед началом — сброс данных в A:
+\i /tmp/kbdb_sem04/setup.sql
+
+1. A:
+select qty, version from lab_stock where station = 'Северная' and part_code = '6312';
+
+2. B:
+select qty, version from lab_stock where station = 'Северная' and part_code = '6312';
+
+3. A:
+update lab_stock set qty = 8, version = version + 1 where station = 'Северная' and part_code = '6312' and version = 1;
+
+4. B:
+update lab_stock set qty = 8, version = version + 1 where station = 'Северная' and part_code = '6312' and version = 1;
+
+5. A:
+select qty, version from lab_stock where station = 'Северная' and part_code = '6312';
+
+Ожидается: A: UPDATE 1, B: UPDATE 0; итог 8, версия 2.
+Объяснение: B обнаруживает конфликт по номеру версии и должен перечитать строку и пересчитать изменение.
+
+После работы выйдите из обеих сессий командой \q.
+Ручные опыты не изменяют lab_journal.md; для формирования нового журнала закройте обе сессии и повторите run.ps1 из PowerShell.
+Задания со звёздочкой не включены.
