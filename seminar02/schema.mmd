@@ -1,121 +1,96 @@
 erDiagram
-    wind_farm       ||--o{ turbine             : "размещает"
-    turbine_kind    ||--o{ turbine             : "тип"
-    turbine         ||--o{ component           : "состоит из"
-    component       ||--o{ component           : "вложен в"
-    component_kind  ||--o{ component           : "тип"
-    component       ||--o{ sensor              : "несёт"
-    sensor_kind     ||--o{ sensor              : "тип"
-    sensor          ||--o{ telemetry           : "измеряет"
-    turbine         ||--o{ event               : "порождает"
-    severity        ||--o{ event               : "уровень"
-    turbine         ||--o{ maintenance         : "обслуживается"
-    engineer        ||--o{ maintenance         : "выполняет"
-    maintenance     ||--o{ maintenance_part    : "расходует"
-    part            ||--o{ maintenance_part    : "используется в"
-    turbine         ||--|| turbine_spec        : "имеет характеристики"
-    turbine         ||--o{ turbine_location    : "история размещения"
-    wind_farm       ||--o{ turbine_location    : ""
-
+    wind_farm ||--o{ turbine_location : "площадка"
+    turbine ||--o{ turbine_location : "размещалась"
+    turbine ||--o{ sensor : "имеет"
+    sensor ||--o{ telemetry : "измеряет"
+    turbine ||--o{ event : "события"
+    turbine ||--o{ maintenance : "обслуживается"
+    engineer ||--o{ maintenance : "выполняет"
+    maintenance ||--o{ maintenance_part : "расход"
+    part ||--o{ maintenance_part : "используется"
+    turbine ||--o{ document : "описана"
+    sensor ||--o{ sensor_threshold : "пороги"
+    engineer ||--o{ sensor_threshold : "изменяет"
     wind_farm {
-        int  id PK
+        int id PK
         text code UK
         text name
         text region
-        numeric capacity_mw
-        date commissioned
     }
     turbine {
-        int  id PK
-        text code UK "WT-01"
-        int  farm_id FK
-        int  kind_id FK
-        text model
-        date commissioned
-        timestamptz created_at
-    }
-    turbine_kind {
-        int  id PK
-        text code UK "V112"
-        text manufacturer
-        int  rated_power_kw
-        numeric rotor_diameter_m
-    }
-    component {
-        int  id PK
-        int  turbine_id FK
-        int  parent_id FK
-        text code
-        text kind FK
-        text name
-    }
-    component_kind {
-        int  id PK
+        int id PK
         text code UK
-        text name
+        text model
+        numeric rated_power_kw
+        timestamptz commissioned_at
+    }
+    turbine_location {
+        int id PK
+        int turbine_id FK
+        int farm_id FK
+        timestamptz valid_from
+        timestamptz valid_to
     }
     sensor {
-        int  id PK
-        int  component_id FK
-        text tag
-        text kind FK
+        int id PK
+        int turbine_id FK
+        text tag UK
+        text kind
         text unit_of_measure
-    }
-    sensor_kind {
-        int  id PK
-        text code UK
-        text name
-        text unit_of_measure
+        timestamptz installed_at
     }
     telemetry {
-        timestamptz ts PK
-        int         sensor_id PK, FK
-        numeric     value
+        bigint id PK
+        int sensor_id FK
+        timestamptz ts
+        numeric value
     }
     event {
-        int         id PK
-        int         turbine_id FK
+        int id PK
+        int turbine_id FK
         timestamptz ts
-        int         severity_id FK
-        text        message
-    }
-    severity {
-        int  id PK
-        text code UK
-        int  rank
+        text severity
+        text message
     }
     engineer {
-        int  id PK
+        int id PK
         text tab_no UK
         text full_name
         text team
     }
     part {
-        int  id PK
+        int id PK
         text code UK
         text name
         text manufacturer
     }
     maintenance {
-        int         id PK
-        int         turbine_id FK
-        int         engineer_id FK
+        int id PK
+        int turbine_id FK
+        int engineer_id FK
         timestamptz performed_at
-        text        work_type
-        text        notes
+        text work_type
+        text notes
     }
     maintenance_part {
         int maintenance_id PK, FK
-        int part_id        PK, FK
-        int qty "check qty > 0"
+        int part_id PK, FK
+        int qty
     }
-    turbine_spec {
-        int  turbine_id PK, FK
-        jsonb specs
+    document {
+        int id PK
+        int turbine_id FK
+        text uri UK
+        text doc_type
+        text title
     }
-    turbine_location {
-        int         turbine_id PK, FK
-        timestamptz valid_from PK
-        int         farm_id FK
-        timestamptz valid_to "NULL = действует сейчас"
+    sensor_threshold {
+        int id PK
+        int sensor_id FK
+        int engineer_id FK
+        timestamptz valid_from
+        timestamptz valid_to
+        numeric warning_value
+        numeric alarm_value
+        timestamptz changed_at
     }

@@ -1,212 +1,187 @@
-# Проект: Ветропарк (ветроэнергетическая станция)
+# Семинар 2 · Проектирование схемы ветропарка
 
-**Команда:** Данилов А.Д., <добавьте остальных>
-**Предметная область:** энергетика — ветропарк
-**Объект наблюдения:** ветроэнергетическая установка (ВЭУ) и её узлы
-**Схема в БД:** `project` (в базе `plant`, рядом с учебным датасетом в `public`)
+**Команда:** Данилов А.Д., Емельянов А.О., Мухаметзянов А.А. (состав из README первого семинара; уточнить перед сдачей).
+**Объект наблюдения:** ветроэнергетическая установка (ВЭУ).
+**Схема:** `project` в базе `plant`. Учебный датасет находится в `public`.
+Задание — [seminar02.pdf](seminar02.pdf).
 
-## Сущности
+## 1. Сущности и естественные ключи
 
-| Сущность | PK / UK | Атрибуты | Источник |
-|---|---|---|---|
-| `wind_farm` | id PK, code UK | name, region, capacity_mw, commissioned | V1 |
-| `turbine` | id PK, code UK | farm_id FK, kind_id FK, model, commissioned, created_at | V1 |
-| `turbine_kind` | id PK, code UK | manufacturer, rated_power_kw, rotor_diameter_m | V1 |
-| `component` | id PK, (turbine_id, code) UK | turbine_id FK, parent_id FK (self), kind FK, name | V1 |
-| `component_kind` | id PK, code UK | name | V1 |
-| `sensor` | id PK, (component_id, tag) UK | component_id FK, kind FK, unit_of_measure | V1 |
-| `sensor_kind` | id PK, code UK | name, unit_of_measure | V1 |
-| `telemetry` | (ts, sensor_id) PK | value | V1 |
-| `event` | id PK | turbine_id FK, ts, severity_id FK, message | V1 |
-| `severity` | id PK, code UK | rank (1–4) | V1 |
-| `engineer` | id PK, tab_no UK | full_name, team | V1 |
-| `part` | id PK, code UK | name, manufacturer | V1 |
-| `maintenance` | id PK | turbine_id FK, engineer_id FK, performed_at, work_type, notes | V1 |
-| `maintenance_part` | (maintenance_id, part_id) PK | qty (CHECK > 0) | V1 |
-| `turbine_spec` | turbine_id PK, FK | specs (jsonb) | V2 |
-| `turbine_location` | (turbine_id, valid_from) PK | farm_id FK, valid_to | V2 |
+12 таблиц, включая таблицу связи. Во всех самостоятельных сущностях `id` — суррогатный PK; таблица связи имеет составной PK. Естественные ключи объявлены UNIQUE, если не являются PK.
+
+| Сущность | Естественный ключ | Основные атрибуты (кроме id) |
+|---|---|---|
+| `wind_farm` — площадка | code | code, name, region |
+| `turbine` — ВЭУ | code | code, model, rated_power_kw, commissioned_at |
+| `turbine_location` — размещение | turbine_id + valid_from | turbine_id, farm_id, valid_from, valid_to |
+| `sensor` — датчик | tag | turbine_id, tag, kind, unit_of_measure, installed_at |
+| `telemetry` — измерение | sensor_id + ts | sensor_id, ts, value |
+| `event` — событие | нет | turbine_id, ts, severity, message |
+| `engineer` — инженер | tab_no | tab_no, full_name, team |
+| `part` — запчасть | code | code, name, manufacturer |
+| `maintenance` — обслуживание | нет | turbine_id, engineer_id, performed_at, work_type, notes |
+| `maintenance_part` — расход | maintenance_id + part_id (PK) | maintenance_id, part_id, qty |
+| `document` — документ | uri | turbine_id, uri, doc_type, title |
+| `sensor_threshold` — пороги | sensor_id + valid_from | sensor_id, engineer_id, valid_from, valid_to, warning_value, alarm_value, changed_at |
+
+У порогов больше пяти полей, поскольку нужно хранить период действия, две величины и автора/момент изменения. Коды площадок, турбин, датчиков, инженеров и деталей считаем уникальными во всём проекте. Одна URI обозначает один документ одной ВЭУ. Типы событий, датчиков, работ и документов ограничены CHECK. Модель ВЭУ обозначает текстовую маркировку, а мощность — паспортную мощность конкретной установки (может различаться после модернизации). Единица измерения канала неизменна; смена единиц требует заведения нового канала с новым tag. Храним верхние пороги, для которых alarm_value > warning_value.
 
 ## Связи
 
-- `wind_farm` — `turbine`: 1:N, обязательна (каждая турбина привязана к площадке).
-- `turbine_kind` — `turbine`: 1:N, обязательна (у турбины есть модель из справочника).
-- `turbine` — `component`: 1:N, обязательна (узлы турбины).
-- `component` — `component`: 1:N через `parent_id` (дерево состава, самоссылка).
-- `component_kind` — `component`: 1:N, обязательна.
-- `component` — `sensor`: 1:N, необязательна (не на каждом узле есть датчик).
-- `sensor_kind` — `sensor`: 1:N, обязательна.
-- `sensor` — `telemetry`: 1:N, обязательна (у датчика много измерений).
-- `turbine` — `event`: 1:N, обязательна.
-- `severity` — `event`: 1:N, обязательна (уровень — справочник).
-- `turbine` — `maintenance`: 1:N, обязательна.
-- `engineer` — `maintenance`: 1:N, обязательна.
-- `maintenance` — `part`: **M:N** через `maintenance_part`, атрибут связи — `qty`.
-- `turbine` — `turbine_spec`: 1:1, необязательна (характеристики в jsonb).
-- `turbine` — `turbine_location`: 1:N (история размещения турбины).
-- `wind_farm` — `turbine_location`: 1:N.
+| A → B | Кардинальность | Обязательность |
+|---|---|---|
+| wind_farm → turbine_location | 1:N | каждая запись размещения ссылается на площадку |
+| turbine → turbine_location | 1:N | каждая запись размещения ссылается на ВЭУ |
+| turbine → sensor | 1:N | у датчика есть ВЭУ |
+| sensor → telemetry | 1:N | каждое измерение имеет датчик |
+| turbine → event | 1:N | событие относится к ВЭУ |
+| turbine → maintenance | 1:N | работа относится к ВЭУ |
+| engineer → maintenance | 1:N | у работы один ответственный инженер |
+| maintenance → maintenance_part | 1:N | запись расхода относится к работе |
+| part → maintenance_part | 1:N | запись расхода ссылается на запчасть |
+| turbine → document | 1:N | документ относится к ВЭУ |
+| sensor → sensor_threshold | 1:N | пороги относятся к датчику |
+| engineer → sensor_threshold | 1:N | указано, кто изменил порог |
+
+В каждой связи родитель может иметь 0..N дочерних записей; у дочерней записи ровно один родитель. `maintenance` ↔ `part` — M:N, атрибут связи `qty`. Историческая связь площадки и ВЭУ реализована через `turbine_location`; каждый её период относится к одной площадке и ВЭУ. FK не гарантируют наличие хотя бы одной дочерней строки; регистрацию начального размещения обеспечивает приложение/оператор.
 
 ## Что меняется во времени
 
-- **Размещение турбины** — таблица `turbine_location` с `valid_from` / `valid_to`. `valid_to IS NULL` = действует сейчас. Гарантия «не более одной действующей записи на турбину» — частичный уникальный индекс `turbine_location_one_current` (в V2).
-- **Пороги срабатывания датчиков** — в `turbine_spec.specs` (jsonb): `limits.temp.warning`, `limits.temp.alarm`.
-- **Ответственные инженеры** — история через `maintenance.engineer_id` + `performed_at`.
+- Размещение ВЭУ: `turbine_location` с `valid_from` и `valid_to`. Текущая площадка вычисляется по интервалу, не дублируется в `turbine`.
+- Пороги датчика: `sensor_threshold` с интервалом, `engineer_id` и `changed_at`. История исполнителей фактического обслуживания содержится в `maintenance`.
+- Интервалы полуоткрытые `[начало, конец)`: смежные периоды разрешены, NULL — бессрочно. V2 запрещает пересечения даже для двух закрытых периодов. Пробелы между периодами допустимы.
+- Телеметрия и события имеют `timestamptz`, исторические записи не перезаписываются при перемещении.
+- Историю паспортных характеристик и калибровок в этом упрощённом варианте отдельно не ведём; это ограничение проекта.
 
-## Условные обозначения ER-диаграммы
+## 2. ER-диаграмма
 
-- `||` — ровно один;
-- `o{` — ноль или много;
-- `|{` — один или много.
-
-M:N-связь `maintenance — part` разрешена через таблицу `maintenance_part` с составным первичным ключом и атрибутом `qty`.
-
-## Как применить схему
-
-### Способ 1 (основной, не требует Makefile)
-
-```bash
-docker compose exec postgres psql -U student -d plant -c "drop schema if exists project cascade;"
-
-docker compose exec -T postgres psql -U student -d plant -v ON_ERROR_STOP=1 \
-  < seminar02/migrations/V1__init.sql
-docker compose exec -T postgres psql -U student -d plant -v ON_ERROR_STOP=1 \
-  < seminar02/migrations/V2__spec_and_location.sql
-
-docker compose exec postgres psql -U student -d plant -c "\dt project.*"
-```
-
-Ожидаемо — 16 таблиц в схеме `project`.
-
-### Способ 2 (если в Makefile есть цель migrate)
-
-```bash
-make migrate
-make migrate-reset
-```
-
-Если `make migrate` выдаёт `No rule to make target 'migrate'` — цели в вашем `Makefile` нет, используйте способ 1.
-
-## ER-диаграмма
+PK — первичный ключ, FK — внешний, UK — уникальный. Составные UNIQUE для `telemetry`, `turbine_location`, `sensor_threshold` перечислены в таблице сущностей, а не отмечены UK на каждом столбце, чтобы не создавать впечатление об их отдельной уникальности.
 
 ```mermaid
 erDiagram
-    wind_farm       ||--o{ turbine             : "размещает"
-    turbine_kind    ||--o{ turbine             : "тип"
-    turbine         ||--o{ component           : "состоит из"
-    component       ||--o{ component           : "вложен в"
-    component_kind  ||--o{ component           : "тип"
-    component       ||--o{ sensor              : "несёт"
-    sensor_kind     ||--o{ sensor              : "тип"
-    sensor          ||--o{ telemetry           : "измеряет"
-    turbine         ||--o{ event               : "порождает"
-    severity        ||--o{ event               : "уровень"
-    turbine         ||--o{ maintenance         : "обслуживается"
-    engineer        ||--o{ maintenance         : "выполняет"
-    maintenance     ||--o{ maintenance_part    : "расходует"
-    part            ||--o{ maintenance_part    : "используется в"
-    turbine         ||--|| turbine_spec        : "имеет характеристики"
-    turbine         ||--o{ turbine_location    : "история размещения"
-    wind_farm       ||--o{ turbine_location    : ""
-
+    wind_farm ||--o{ turbine_location : "площадка"
+    turbine ||--o{ turbine_location : "размещалась"
+    turbine ||--o{ sensor : "имеет"
+    sensor ||--o{ telemetry : "измеряет"
+    turbine ||--o{ event : "события"
+    turbine ||--o{ maintenance : "обслуживается"
+    engineer ||--o{ maintenance : "выполняет"
+    maintenance ||--o{ maintenance_part : "расход"
+    part ||--o{ maintenance_part : "используется"
+    turbine ||--o{ document : "описана"
+    sensor ||--o{ sensor_threshold : "пороги"
+    engineer ||--o{ sensor_threshold : "изменяет"
     wind_farm {
-        int  id PK
+        int id PK
         text code UK
         text name
         text region
-        numeric capacity_mw
-        date commissioned
     }
     turbine {
-        int  id PK
-        text code UK "WT-01"
-        int  farm_id FK
-        int  kind_id FK
-        text model
-        date commissioned
-        timestamptz created_at
-    }
-    turbine_kind {
-        int  id PK
-        text code UK "V112"
-        text manufacturer
-        int  rated_power_kw
-        numeric rotor_diameter_m
-    }
-    component {
-        int  id PK
-        int  turbine_id FK
-        int  parent_id FK
-        text code
-        text kind FK
-        text name
-    }
-    component_kind {
-        int  id PK
+        int id PK
         text code UK
-        text name
+        text model
+        numeric rated_power_kw
+        timestamptz commissioned_at
+    }
+    turbine_location {
+        int id PK
+        int turbine_id FK
+        int farm_id FK
+        timestamptz valid_from
+        timestamptz valid_to
     }
     sensor {
-        int  id PK
-        int  component_id FK
-        text tag
-        text kind FK
+        int id PK
+        int turbine_id FK
+        text tag UK
+        text kind
         text unit_of_measure
-    }
-    sensor_kind {
-        int  id PK
-        text code UK
-        text name
-        text unit_of_measure
+        timestamptz installed_at
     }
     telemetry {
-        timestamptz ts PK
-        int         sensor_id PK, FK
-        numeric     value
+        bigint id PK
+        int sensor_id FK
+        timestamptz ts
+        numeric value
     }
     event {
-        int         id PK
-        int         turbine_id FK
+        int id PK
+        int turbine_id FK
         timestamptz ts
-        int         severity_id FK
-        text        message
-    }
-    severity {
-        int  id PK
-        text code UK
-        int  rank
+        text severity
+        text message
     }
     engineer {
-        int  id PK
+        int id PK
         text tab_no UK
         text full_name
         text team
     }
     part {
-        int  id PK
+        int id PK
         text code UK
         text name
         text manufacturer
     }
     maintenance {
-        int         id PK
-        int         turbine_id FK
-        int         engineer_id FK
+        int id PK
+        int turbine_id FK
+        int engineer_id FK
         timestamptz performed_at
-        text        work_type
-        text        notes
+        text work_type
+        text notes
     }
     maintenance_part {
         int maintenance_id PK, FK
-        int part_id        PK, FK
-        int qty "check qty > 0"
+        int part_id PK, FK
+        int qty
     }
-    turbine_spec {
-        int  turbine_id PK, FK
-        jsonb specs
+    document {
+        int id PK
+        int turbine_id FK
+        text uri UK
+        text doc_type
+        text title
     }
-    turbine_location {
-        int         turbine_id PK, FK
-        timestamptz valid_from PK
-        int         farm_id FK
-        timestamptz valid_to "NULL = действует сейчас"
+    sensor_threshold {
+        int id PK
+        int sensor_id FK
+        int engineer_id FK
+        timestamptz valid_from
+        timestamptz valid_to
+        numeric warning_value
+        numeric alarm_value
+        timestamptz changed_at
     }
 ```
+
+## 3 и 5. Миграции
+
+- `migrations/V1__init.sql` — создание 12 таблиц, ограничений, комментариев и пяти тестовых INSERT.
+- `migrations/V2__protect_history.sql` — EXCLUDE для непересечения интервалов размещения и порогов; дополнительные тестовые записи для истории порогов. V1 остаётся неизменной.
+- `project.schema_migration` — служебный журнал мигратора (не предметная сущность).
+
+```bash
+make up
+make migrate
+make migrate       # второй запуск: миграции уже применены
+make psql
+```
+
+В Windows PowerShell, если make или bash не установлены:
+
+```powershell
+docker compose up -d
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\migrate.ps1
+```
+
+Для учебного пересоздания только схемы project: `make migrate-reset` либо `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\migrate.ps1 -Reset`. Это удаляет старые проектные таблицы и данные; public и том Docker остаются.
+
+## 4. Взаимная проверка
+
+[review.md](review.md) — предварительная самопроверка и два исправления в V2. Взаимное ревью другой команды необходимо получить отдельно, а также проверить чужую схему по шаблону преподавателя. Факт внешней проверки пока не подтверждён.
+
+## Домашние упражнения
+
+[exercises.md](exercises.md) — три решения с обоснованиями.
